@@ -1,0 +1,48 @@
+name: Refresh data and publish
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'   # every hour at :17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install Python packages
+        run: pip install numpy scipy pygrib
+      - name: Refresh Kp (NOAA SWPC) and clouds (NWS NDFD)
+        continue-on-error: true   # if a source is down, publish the last good data
+        run: python tools/refresh.py .
+      - name: Stage site
+        run: |
+          mkdir _site
+          cp -r index.html app.js moon.js style.css data _site/
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
