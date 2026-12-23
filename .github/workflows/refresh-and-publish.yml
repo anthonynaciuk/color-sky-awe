@@ -31,6 +31,10 @@ jobs:
           python-version: '3.12'
       - name: Install Python packages
         run: pip install numpy scipy pygrib pillow
+      - name: Light diagnostics (only on request)
+        if: contains(github.event.head_commit.message, '[lightdiag]')
+        continue-on-error: true
+        run: python tools/light_diag.py
       - name: Rebuild light layer (only on request)
         if: inputs.light || contains(github.event.head_commit.message, '[light]')
         continue-on-error: true

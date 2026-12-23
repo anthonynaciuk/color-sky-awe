@@ -70,7 +70,7 @@ function buildTimeline() {
     if (!nt || nt.key !== key) { if (NIGHTS.length === 5) break; nt = { key, first: SL.length, eve: t - 12 * H_MS }; NIGHTS.push(nt); }
     nt.last = SL.length; SL.push({ t, n: NIGHTS.length - 1 });
   }
-  NIGHTS.forEach((nt, i) => { nt.label = i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : F_WD.format(nt.eve); nt.day = dayLabel(nt.eve); });
+  NIGHTS.forEach((nt, i) => { nt.label = i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : F_WD.format(nt.eve); nt.day = dayLabel(nt.eve); nt.full = i < 2 ? nt.label + ', ' + nt.day : nt.day; });
   const h0 = +F_H23.format(SL[0].t);
   S.slot = (h0 >= 21 || h0 <= 7) ? 0 : nightDefault(NIGHTS[0]);
 }
@@ -286,7 +286,7 @@ function renderTop() {
   $('kpchip').textContent = 'Kp ' + Math.round(kph) + ' ' + KPWORD[lv];
   $('kpchip').title = 'Kp ' + kph.toFixed(1) + ' at ' + hourLabel(ms) + ', same across the region';
   $('moonchip').textContent = 'Moon ' + Math.round(ill.fraction * 100) + '% lit, ' + (alt > 0 ? 'up ' + Math.round(alt) + '°' : 'down');
-  $('hourlabel').textContent = hourLabel(ms) + ' · ' + nt.label + ', ' + nt.day;
+  $('hourlabel').textContent = hourLabel(ms) + ' · ' + nt.full;
   document.querySelectorAll('[data-night]').forEach(b => b.classList.toggle('on', +b.dataset.night === sl.n));
   const ranked = SPOTS.filter(s => s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon) })).sort((a, b) => b.p.score - a.p.score);
   const top = ranked[0], o = outlook(top.p);
@@ -306,7 +306,7 @@ function renderSpots() {
   const list = SPOTS.map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => b.b.p.score - a.b.p.score);
   $('spotlist').innerHTML = list.map(({ s, b }) => card(s, b.p, 'Best ' + hourLabel(b.t))).join('');
   $('spotnights').innerHTML = NIGHTS.map((nt, i) => `<button data-night="${i}" class="${i === n ? 'on' : ''}">${esc(nt.label)}</button>`).join('');
-  $('spotsub').textContent = NIGHTS[n].label + ', ' + NIGHTS[n].day + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.';
+  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.';
 }
 function openSpot(id) {
   const s = SPOTS.find(x => x.id === id); if (!s) return; S.spot = id;
@@ -333,7 +333,7 @@ function renderSpace() {
   }).join('');
   $('spacetext').innerHTML = NIGHTS.map((nt, n) => {
     const kp = nightKp(n), far = nightSlots(n).every(sl => kpRow(sl.t).type === 'l');
-    return `<div class="card ${kpClass(kp)} static"><span class="score">${Math.round(kp)}</span><span class="txt"><b>${esc(nt.label)}, ${esc(nt.day)} · Kp ${kp.toFixed(1)} ${KPWORD[kpLevel(kp)]}</b><small>${esc(kpWords(kp))}${far ? ' Long-range outlook, low confidence.' : ''}</small></span></div>`;
+    return `<div class="card ${kpClass(kp)} static"><span class="score">${Math.round(kp)}</span><span class="txt"><b>${esc(nt.full)} · Kp ${kp.toFixed(1)} ${KPWORD[kpLevel(kp)]}</b><small>${esc(kpWords(kp))}${far ? ' Long-range outlook, low confidence.' : ''}</small></span></div>`;
   }).join('');
   const ak = t => new Date(t).toLocaleString('en-US', { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' });
   $('kpsrc').textContent = (KP.live ? 'Kp live from NOAA SWPC, ' : 'Kp from NOAA SWPC, ') + ak(KP.fetched) + ' Alaska time.' +
