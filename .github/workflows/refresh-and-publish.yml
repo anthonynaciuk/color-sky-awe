@@ -6,9 +6,14 @@ on:
   schedule:
     - cron: '17 * * * *'   # every hour at :17 UTC
   workflow_dispatch:
+    inputs:
+      light:
+        description: Rebuild the light layer from NASA VIIRS
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write   # only the optional light rebuild commits
   pages: write
   id-token: write
 
@@ -25,7 +30,16 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Python packages
-        run: pip install numpy scipy pygrib
+        run: pip install numpy scipy pygrib pillow
+      - name: Rebuild light layer (only on request)
+        if: inputs.light || contains(github.event.head_commit.message, '[light]')
+        continue-on-error: true
+        run: |
+          python tools/light.py .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/light.png data/grids.js
+          git commit -m "Rebuild light layer from NASA VIIRS" && git push || echo "nothing to commit"
       - name: Refresh Kp (NOAA SWPC) and clouds (NWS NDFD)
         continue-on-error: true   # if a source is down, publish the last good data
         run: python tools/refresh.py .

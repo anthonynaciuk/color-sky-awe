@@ -16,7 +16,7 @@ window.SPOTS = [
   {id:"skilak",   name:"Skilak Lake Road",         lat:60.440, lon:-150.330, note:"Kenai NWR pullouts"},
   {id:"anchorage",name:"Anchorage (for comparison)",lat:61.217,lon:-149.890, note:"Downtown, washed out"}
 ];
-window.TOWNS = [["Anchorage",61.217,-149.89],["Wasilla",61.581,-149.44],["Palmer",61.6,-149.11],["Talkeetna",62.323,-150.113],["Soldotna",60.487,-151.06],["Seward",60.104,-149.44],["Homer",59.643,-151.548]];
+window.TOWNS = [["Anchorage",61.217,-149.89],["Wasilla",61.581,-149.44],["Palmer",61.6,-149.11],["Talkeetna",62.323,-150.113],["Soldotna",60.487,-151.06],["Seward",60.104,-149.44],["Homer",59.643,-151.548],["Whittier",60.773,-148.684],["Moose Pass",60.488,-149.369],["Girdwood",60.961,-149.166]];
 window.ROADS = [
   // Glenn Highway
   [[61.217,-149.89],[61.23,-149.73],[61.32,-149.57],[61.46,-149.36],[61.55,-149.2],[61.6,-149.11],[61.71,-148.89],[61.795,-148.46],[61.80,-148.0],[61.812,-147.505],[61.9,-147.3]],
