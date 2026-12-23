@@ -387,8 +387,8 @@ function start() {
     buildTimeline(); setupSlider(); drawBase(); ready = true; renderAll();
   };
   imgT.onload = imgL.onload = imgC.onload = go; imgC.onerror = go;
-  imgT.src = 'data/terrain.jpg'; imgL.src = 'data/light.png';
-  if (G.frames) imgC.src = 'data/clouds.png?v=' + encodeURIComponent(G.updated || ''); else go();
+  const v = '?v=' + encodeURIComponent(G.updated || ''); imgT.src = 'data/terrain.jpg' + v; imgL.src = 'data/light.png' + v;
+  if (G.frames) imgC.src = 'data/clouds.png' + v; else go();
   // Live Kp refresh where the browser allows it; the hourly job keeps data/kp.js fresh either way.
   fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.json()).then(j => {
     if (!Array.isArray(j) || !j.length) return;
