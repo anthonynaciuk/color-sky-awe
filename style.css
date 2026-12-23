@@ -21,11 +21,14 @@ h1 small{font-weight:400;color:var(--mut);margin-left:6px}
 .mainwrap{flex:1;position:relative;min-height:0}
 main{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(143,211,255,.45) transparent}
 main::-webkit-scrollbar{width:6px}main::-webkit-scrollbar-thumb{background:rgba(143,211,255,.45);border-radius:3px}
-#sbar{display:none;position:absolute;top:0;right:1px;width:4px;border-radius:2px;background:rgba(143,211,255,.55);pointer-events:none;opacity:0;transition:opacity .2s}
+#sbar{display:none;position:absolute;top:0;right:0;width:24px;touch-action:none;opacity:0;transition:opacity .2s;z-index:3}
+#sbar::after{content:'';position:absolute;top:2px;bottom:2px;right:3px;width:6px;border-radius:3px;background:rgba(143,211,255,.6)}
+#sbar.on::after{width:10px;background:var(--acc)}
 @media (pointer:coarse){main{scrollbar-width:none}main::-webkit-scrollbar{display:none}#sbar{display:block}}
 section.view{min-height:100%}
 #v-map{display:flex;flex-direction:column}
-.mapwrap{position:relative;flex:0 0 auto;height:max(320px,56svh);touch-action:none}
+.mapwrap{position:relative;flex:0 0 auto;height:max(300px,50svh);touch-action:none;margin-right:26px}
+@media (pointer:fine){.mapwrap{margin-right:0}}
 #map{display:block;position:absolute;inset:0}
 .zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
 .zoom button{width:36px;height:36px;border:1px solid var(--line);background:rgba(7,9,11,.8);border-radius:6px;font-size:18px}
@@ -118,3 +121,13 @@ a{color:var(--acc)}
 #tour .tip .skip{color:var(--mut)}
 #tour .arrow{position:fixed;width:0;height:0;border:9px solid transparent;pointer-events:none}
 #tour .arrow.up{border-bottom-color:var(--acc)}#tour .arrow.down{border-top-color:var(--acc)}
+/* compact header: title left, Kp and moon cards stacked right */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.top h1{font-size:14px;line-height:1.15}
+.top h1 small{display:block;margin:2px 0 0;font-size:11px}
+.cards{display:grid;gap:3px;justify-items:stretch}
+.cards .chip{display:flex;align-items:center;gap:5px;padding:2px 7px;font-size:11px;line-height:16px;white-space:nowrap}
+.chip.moon{font-weight:500;color:var(--ink)}
+.chip.moon em{font-style:normal;font-weight:600;margin-left:auto;padding-left:6px}
+.chip.moon.mg em{color:var(--mid)}.chip.moon.mo em{color:#d9a441}.chip.moon.mb em{color:#ff7a6b}
+#outlook p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}

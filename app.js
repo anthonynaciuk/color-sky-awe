@@ -89,8 +89,8 @@ function pointAt(ms, lat, lon) {
 }
 const STEPS = ["Won't see it", 'Long shot', 'Fair', 'Good', 'Exceptional'];
 const ADVICE = {
-  see:   ['Stay home.', "Only if you're already out somewhere dark.", 'Worth a short drive to the best nearby spot.', 'Go. Pick the top spot within your drive time.', 'Drop everything and go to the darkest clear spot you can reach.'],
-  photo: ['No shot.', 'Not worth a print-quality trip.', 'Fine for scouting or practice. Keep it close.', 'Worth the drive for a keeper.', 'Once-a-season night. Drive to the best spot.']
+  see:   ['Stay home.', "Only if you're already somewhere dark.", 'Worth a short drive.', 'Go to the best spot in your drive time.', 'Drop everything and go.'],
+  photo: ['No shot.', 'Not worth a print-quality trip.', 'Fine for practice. Keep it close.', 'Worth the drive for a keeper.', 'Once-a-season night. Drive to the best spot.']
 };
 function outlook(p, goal = 'see') {
   const k = Math.max(0, Math.min(9, Math.round(p.kp)));
@@ -105,6 +105,7 @@ const KPWORD = ['quiet', 'active', 'strong', 'very strong', 'extreme'];
 const kpLevel = kp => { const k = Math.round(kp); return k <= 2 ? 0 : k <= 4 ? 1 : k === 5 ? 2 : k === 6 ? 3 : 4; };
 const kpClass = kp => KPC[kpLevel(kp)];
 function glowWord(d) { return d > 0.9 ? 'Very dark' : d > 0.7 ? 'Dark' : d > 0.45 ? 'Some glow' : d > 0.2 ? 'Bright glow' : 'Washed out'; }
+function moonNote(p) { return p.moonBright > 0.6 ? ' Bright moon hides faint aurora.' : ''; }
 function moonWords(p) {
   const pct = Math.round(p.moonIll * 100);
   if (p.moonAlt <= 0) return `Moon is down (${pct}% lit), so the sky stays dark.`;
@@ -286,6 +287,14 @@ $('zin').onclick = () => { zoomAt(cw / 2, ch / 2, 1.4); clamp(); draw(); };
 $('zout').onclick = () => { zoomAt(cw / 2, ch / 2, 1 / 1.4); clamp(); draw(); };
 
 // ---------- panels ----------
+function moonIcon(f, phase, up, bright) {   // lit part by phase (waxing lit on the right), glow by how bright it is in the sky
+  const r = 7, c = 8, waxing = phase < 0.5, rx = r * Math.abs(1 - 2 * f), gib = f > 0.5;
+  const s1 = waxing ? 1 : 0, s2 = waxing ? (gib ? 1 : 0) : (gib ? 0 : 1);
+  const lit = f < 0.02 ? '' : f > 0.98 ? `<circle cx="${c}" cy="${c}" r="${r}" fill="#f4ecd2"/>`
+    : `<path d="M${c},${c - r} A${r},${r} 0 0 ${s1} ${c},${c + r} A${rx.toFixed(2)},${r} 0 0 ${s2} ${c},${c - r}Z" fill="#f4ecd2"/>`;
+  const glow = up ? `filter:drop-shadow(0 0 ${(1 + 6 * bright).toFixed(1)}px rgba(255,240,200,${(0.2 + 0.7 * bright).toFixed(2)}))` : 'opacity:.55';
+  return `<svg width="16" height="16" viewBox="0 0 16 16" style="${glow}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="#2b3138" stroke="#4a525c" stroke-width=".6"/>${lit}</svg>`;
+}
 function setupSlider() {
   const el = $('hour'); el.max = SL.length - 1; el.value = S.slot;
   const span = Math.max(1, SL.length - 1);
@@ -298,13 +307,17 @@ function renderTop() {
   $('kpchip').className = 'chip ' + KPC[lv];
   $('kpchip').textContent = 'Kp ' + Math.round(kph) + ' ' + KPWORD[lv];
   $('kpchip').title = 'Kp ' + kph.toFixed(1) + ' at ' + hourLabel(ms) + ', same across the region';
-  $('moonchip').textContent = 'Moon ' + Math.round(ill.fraction * 100) + '% lit, ' + (alt > 0 ? 'up ' + Math.round(alt) + '°' : 'down');
+  const mb = alt > 0 ? ill.fraction * Math.min(1, Math.sin(alt * Math.PI / 180) * 2.5) : 0;
+  const mv = alt <= 0 ? ['Moon down', 'good', 'g'] : mb > 0.6 ? ['Bright moon', 'bad', 'b'] : mb > 0.25 ? ['Some moonlight', 'ok', 'o'] : ['Dim moon', 'good', 'g'];
+  $('moonchip').className = 'chip moon m' + mv[2];
+  $('moonchip').title = Math.round(ill.fraction * 100) + '% lit, ' + (alt > 0 ? Math.round(alt) + '° up' : 'below the horizon') + ' at ' + hourLabel(ms);
+  $('moonchip').innerHTML = moonIcon(ill.fraction, ill.phase, alt > 0, mb) + `<span>${mv[0]}</span><em>${mv[1]}</em>`;
   $('hourlabel').textContent = hourLabel(ms) + ' · ' + nt.full;
   document.querySelectorAll('[data-night]').forEach(b => b.classList.toggle('on', +b.dataset.night === sl.n));
   const ranked = SPOTS.filter(s => s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon) })).sort((a, b) => b.p.score - a.p.score);
   const top = ranked[0], o = outlook(top.p);
   $('outlook').innerHTML = `<div class="steps">${STEPS.map((w, i) => `<span class="${i === o.i ? 'on s' + i : ''}">${esc(w)}</span>`).join('')}</div>
-    <p><b>${esc(o.word)}.</b> ${esc(o.advice)} Best at ${esc(hourLabel(ms))}: ${esc(top.s.name)}, score ${top.p.score}. ${esc(moonWords(top.p))}</p>`;
+    <p><b>${esc(o.word)}.</b> ${esc(o.advice)} Best: ${esc(top.s.name.split(',')[0])} (${top.p.score}).${esc(moonNote(top.p))}</p>`;
   $('top3').innerHTML = ranked.slice(0, 3).map(({ s, p }) => card(s, p, hourLabel(ms))).join('');
 }
 function card(s, p, when) {
@@ -364,12 +377,21 @@ function renderAll() {
 
 // ---------- scroll indicator (phone browsers hide native scroll bars) ----------
 const mainEl = $('main'), bar = $('sbar');
+let barTh = 0;
 function updateBar() {
   const h = mainEl.clientHeight, sh = mainEl.scrollHeight;
-  if (sh <= h + 2) { bar.style.opacity = 0; return; }
-  const th = Math.max(28, h * h / sh); bar.style.height = th + 'px';
-  bar.style.transform = `translateY(${(h - th) * mainEl.scrollTop / (sh - h)}px)`; bar.style.opacity = 1;
+  if (sh <= h + 2) { bar.style.opacity = 0; bar.style.pointerEvents = 'none'; return; }
+  barTh = Math.max(44, h * h / sh); bar.style.height = barTh + 'px';
+  bar.style.transform = `translateY(${(h - barTh) * mainEl.scrollTop / (sh - h)}px)`; bar.style.opacity = 1; bar.style.pointerEvents = 'auto';
 }
+let drag = null;                            // the thumb is grabbable: drag it to scroll the page
+bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); drag = { y: e.clientY, top: mainEl.scrollTop }; bar.classList.add('on'); e.preventDefault(); });
+bar.addEventListener('pointermove', e => {
+  if (!drag) return; const h = mainEl.clientHeight, sh = mainEl.scrollHeight;
+  mainEl.scrollTop = drag.top + (e.clientY - drag.y) * (sh - h) / Math.max(1, h - barTh);
+});
+const endDrag = () => { drag = null; bar.classList.remove('on'); };
+bar.addEventListener('pointerup', endDrag); bar.addEventListener('pointercancel', endDrag);
 mainEl.addEventListener('scroll', updateBar, { passive: true });
 
 // ---------- events ----------
