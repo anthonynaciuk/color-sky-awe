@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 * * * *'   # every hour at :17 UTC
+    # GitHub skips many scheduled runs on busy hours, so ask three times an hour to get at least one
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
     inputs:
       light:
@@ -50,7 +51,7 @@ jobs:
       - name: Stage site
         run: |
           mkdir _site
-          cp -r index.html app.js moon.js style.css data _site/
+          cp -r index.html app.js moon.js tour.js style.css data _site/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

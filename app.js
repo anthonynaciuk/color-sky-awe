@@ -133,19 +133,13 @@ function kpWords(kp) {
 
 // ---------- map ----------
 const cv = $('map'), ctx = cv.getContext('2d');
-const base = document.createElement('canvas'); base.width = MW; base.height = MH;
 const imgT = new Image(), imgL = new Image(); let ready = false;
 const overlayCache = new Map();
 let view = { s: 1, tx: 0, ty: 0 }, dpr = 1, cw = 0, ch = 0;
 
 function toMap(lat, lon) { const [fx, fy] = merc(lat, lon); return [fx * MW, fy * MH]; }
-function drawBase() {
-  const b = base.getContext('2d');
-  b.drawImage(imgT, 0, 0, MW, MH);
-  b.globalCompositeOperation = 'screen'; b.drawImage(imgL, 0, 0, MW, MH); b.globalCompositeOperation = 'source-over';
-  b.strokeStyle = 'rgba(95,122,147,0.95)'; b.lineWidth = 2; b.lineJoin = 'round';
-  for (const r of ROADS) { b.beginPath(); r.forEach(([la, lo], i) => { const [x, y] = toMap(la, lo); i ? b.lineTo(x, y) : b.moveTo(x, y); }); b.stroke(); }
-}
+let roadPath = null;                        // roads in map pixels, built once
+function buildRoads() { roadPath = new Path2D(); for (const r of ROADS) r.forEach(([la, lo], i) => { const [x, y] = toMap(la, lo); i ? roadPath.lineTo(x, y) : roadPath.moveTo(x, y); }); }
 function overlay(ms) {
   if (overlayCache.has(ms)) return overlayCache.get(ms);
   const c = document.createElement('canvas'); c.width = MW; c.height = MH; const o = c.getContext('2d');
@@ -210,21 +204,25 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, cw, ch);
   ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.tx, dpr * view.ty);
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(base, 0, 0); ctx.drawImage(overlay(ms), 0, 0);
+  // terrain, then cloud hatching, then light glow and roads on top so clouds never hide them
+  ctx.drawImage(imgT, 0, 0, MW, MH); ctx.drawImage(overlay(ms), 0, 0);
+  ctx.globalCompositeOperation = 'screen'; ctx.drawImage(imgL, 0, 0, MW, MH); ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(110,140,168,0.95)'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(roadPath);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
-  for (const [nm, la, lo] of TOWNS) {
-    const [x, y] = toMap(la, lo), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
-    if (sx < -40 || sy < -10 || sx > cw + 40 || sy > ch + 10) continue;
-    ctx.textAlign = 'center'; halo(nm, sx, sy + 14, 'rgba(230,234,238,0.7)'); ctx.textAlign = 'left';
-  }
   pins = []; let pulsing = false;
+  const boxes = [{ x: cw - 56, y: 0, w: 56, h: 100 }];             // zoom buttons
+  const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon) })).sort((a, b) => b.p.score - a.p.score);
-  ranked.forEach(({ s, p }, rank) => {
+  const shown = [];
+  for (const { s, p } of ranked) {                                    // badges first: they never move
     const [x, y] = toMap(s.lat, s.lon), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
-    if (sx < -20 || sy < -20 || sx > cw + 20 || sy > ch + 20) return;
-    const lv = kpLevel(p.kp), col = KPCOL[lv], faint = p.score < 40 || lv === 0;
+    if (sx < -20 || sy < -20 || sx > cw + 20 || sy > ch + 20) continue;
     const label = String(p.score), bw = label.length * 7 + 10;
+    boxes.push({ x: sx - bw / 2 - 2, y: sy - 11, w: bw + 4, h: 22 }); shown.push({ s, p, sx, sy, bw, label });
+  }
+  for (const b of shown) {
+    const { s, p, sx, sy, bw, label } = b, lv = kpLevel(p.kp), col = KPCOL[lv], faint = p.score < 40 || lv === 0;
     ctx.globalAlpha = faint ? 0.5 : 1;
     if (lv >= 3 && !faint) {                // Kp 6: slow pulse. Kp 7+: faster and stronger
       pulsing = true;
@@ -235,10 +233,25 @@ function draw() {
     ctx.fillStyle = 'rgba(8,10,12,0.88)'; ctx.strokeStyle = col; ctx.lineWidth = 1;
     roundRect(sx - bw / 2, sy - 9, bw, 18, 4); ctx.fill(); ctx.stroke();
     ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.fillText(label, sx, sy + 0.5);
-    ctx.textAlign = 'left'; ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.globalAlpha = 1;
-    if (rank < 4 || view.s > 1.6 * Math.max(cw / MW, ch / MH)) halo(s.name.split(',')[0], sx + bw / 2 + 5, sy, '#FFFFFF');
-    pins.push({ s, x: sx, y: sy });
-  });
+    ctx.globalAlpha = 1; pins.push({ s, x: sx, y: sy });
+  }
+  ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'left';
+  const place = (t, sx, sy, cands, fill) => {                       // first spot where the label fits, else skip it
+    const w = ctx.measureText(t).width + 4, h = 14;
+    for (const [dx, dy, al] of cands) {
+      const x = al === 'c' ? sx + dx - w / 2 : al === 'r' ? sx + dx - w : sx + dx, b = { x, y: sy + dy - h / 2, w, h };
+      if (b.x < 0 || b.x + w > cw || b.y < 0 || b.y + h > ch || !free(b)) continue;
+      boxes.push(b); halo(t, x + 2, sy + dy, fill); return true;
+    }
+    return false;
+  };
+  const zoomed = view.s > 1.6 * Math.max(cw / MW, ch / MH);
+  shown.forEach((b, rank) => { if (rank < 5 || zoomed) place(b.s.name.split(',')[0], b.sx, b.sy, [[b.bw / 2 + 4, 0, 'l'], [-b.bw / 2 - 4, 0, 'r']], '#FFFFFF'); });
+  for (const [nm, la, lo] of TOWNS) {
+    const [x, y] = toMap(la, lo), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
+    if (sx < -40 || sy < -10 || sx > cw + 40 || sy > ch + 10) continue;
+    place(nm, sx, sy, [[0, 14, 'c'], [0, -14, 'c'], [8, 0, 'l'], [-8, 0, 'r']], 'rgba(230,234,238,0.75)');
+  }
   cancelAnimationFrame(raf); clearTimeout(tmr);
   if (pulsing && !REDUCED) tmr = setTimeout(() => { raf = requestAnimationFrame(draw); }, 50);
 }
@@ -376,6 +389,9 @@ $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { $('sh
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('sheet').hidden = true; S.spot = null; } });
 new ResizeObserver(() => { if (S.tab === 'map' && ready) resize(); updateBar(); }).observe(mainEl);
 
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) { overlayCache.clear(); draw(); } });
+window.addEventListener('pageshow', () => { if (ready) { overlayCache.clear(); draw(); } });
+
 // ---------- start ----------
 function start() {
   const h = location.hash.slice(1); if (['map', 'spots', 'space'].includes(h)) S.tab = h;
@@ -384,7 +400,7 @@ function start() {
     if (++n < 3) return;
     try { FRAMES = G.frames && imgC.naturalWidth ? framesFromPng(imgC) : legacyFrames(); } catch (e) { FRAMES = G.clouds ? legacyFrames() : []; }
     if (!FRAMES.length) { $('outlook').textContent = 'Cloud data did not load. Try reloading.'; return; }
-    buildTimeline(); setupSlider(); drawBase(); ready = true; renderAll();
+    buildTimeline(); setupSlider(); buildRoads(); ready = true; renderAll(); Tour.maybeStart();
   };
   imgT.onload = imgL.onload = imgC.onload = go; imgC.onerror = go;
   const v = '?v=' + encodeURIComponent(G.updated || ''); imgT.src = 'data/terrain.jpg' + v; imgL.src = 'data/light.png' + v;

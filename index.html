@@ -14,7 +14,7 @@
   <header>
     <div class="row" style="justify-content:space-between">
       <h1>Aurora pilot<small>Southcentral Alaska</small></h1>
-      <div class="row"><span class="chip" id="kpchip">Kp</span><span class="chip" id="moonchip">Moon</span></div>
+      <div class="row"><span class="chip" id="kpchip">Kp</span><span class="chip" id="moonchip">Moon</span><button id="help" class="help" aria-label="How to use this app">?</button></div>
     </div>
     <div id="outlook" class="outlook"></div>
   </header>
@@ -23,9 +23,9 @@
       <div class="mapwrap">
         <canvas id="map" aria-label="Map of clouds, light glow and viewing spots"></canvas>
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
-        <div class="legend"><span><i class="lg-h"></i>Clouds, thicker = more</span><span><i class="lg-c"></i>Clear and dark</span><span><i class="lg-l"></i>Light glow</span></div>
       </div>
       <div class="slider">
+        <div class="legend"><span><i class="lg-h"></i>Clouds, thicker = more</span><span><i class="lg-c"></i>Clear and dark</span><span><i class="lg-l"></i>Light glow</span><span><i class="lg-r"></i>Roads</span></div>
         <div class="row"><span id="hourlabel"></span><span>Drag to change time</span></div>
         <input type="range" id="hour" min="0" max="1" step="1" value="0" aria-label="Time">
         <div class="ticks" id="ticks"></div>
@@ -65,6 +65,7 @@
 <script src="data/kp.js"></script>
 <script src="data/places.js"></script>
 <script src="moon.js"></script>
+<script src="tour.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
