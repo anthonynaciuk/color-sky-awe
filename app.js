@@ -245,13 +245,13 @@ function draw() {
     }
     return false;
   };
-  const zoomed = view.s > 1.6 * Math.max(cw / MW, ch / MH);
-  shown.forEach((b, rank) => { if (rank < 5 || zoomed) place(b.s.name.split(',')[0], b.sx, b.sy, [[b.bw / 2 + 4, 0, 'l'], [-b.bw / 2 - 4, 0, 'r']], '#FFFFFF'); });
   for (const [nm, la, lo] of TOWNS) {
     const [x, y] = toMap(la, lo), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
     if (sx < -40 || sy < -10 || sx > cw + 40 || sy > ch + 10) continue;
-    place(nm, sx, sy, [[0, 14, 'c'], [0, -14, 'c'], [8, 0, 'l'], [-8, 0, 'r']], 'rgba(230,234,238,0.75)');
+    place(nm, sx, sy, [[0, 14, 'c'], [0, -14, 'c'], [8, 0, 'l'], [-8, 0, 'r'], [0, 26, 'c'], [0, -26, 'c'], [20, 0, 'l'], [-20, 0, 'r']], 'rgba(230,234,238,0.75)');
   }
+  const zoomed = view.s > 1.6 * Math.max(cw / MW, ch / MH);
+  shown.forEach((b, rank) => { if (rank < 5 || zoomed) place(b.s.name.split(',')[0], b.sx, b.sy, [[b.bw / 2 + 4, 0, 'l'], [-b.bw / 2 - 4, 0, 'r']], '#FFFFFF'); });
   cancelAnimationFrame(raf); clearTimeout(tmr);
   if (pulsing && !REDUCED) tmr = setTimeout(() => { raf = requestAnimationFrame(draw); }, 50);
 }
