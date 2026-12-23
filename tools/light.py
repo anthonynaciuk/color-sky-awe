@@ -1,4 +1,4 @@
-# Rebuild the light layer from NASA VIIRS City Lights 2012 (GIBS WMS; the 2016 Black Marble layer drops small towns at this scale): data/light.png (map glow) and the darkness grid
+# Rebuild the light layer from NASA VIIRS (GIBS WMS): Black Marble 2016 for skyglow, City Lights 2012 for small towns: data/light.png (map glow) and the darkness grid
 # in data/grids.js. Runs in GitHub Actions only when asked (commit message with [light], or manual run with light=true).
 # Two parts: skyglow (lights spread with a Walker-like d^-2.5 falloff, drives the score) and local glow
 # (each lit town's own lights, log-scaled, so small places like Moose Pass and Whittier still show).
@@ -13,18 +13,22 @@ s = open(os.path.join(DATA, 'grids.js')).read().strip()
 G = json.loads(s[s.index('=') + 1:].rstrip(';'))
 X0, Y0, X1, Y1 = G['bbox']; GW, GH = G['grid']['w'], G['grid']['h']
 W, H = 1000, 1548                                   # same as terrain.jpg
-url = ('https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0'
-       '&LAYERS=VIIRS_CityLights_2012&STYLES=&CRS=EPSG:3857&BBOX=%d,%d,%d,%d&WIDTH=%d&HEIGHT=%d&FORMAT=image/png&TIME=2012-01-01'
-       % (X0, Y0, X1, Y1, W, H))
-raw = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'color-sky-awe-pilot/1.0'}), timeout=180).read()
-a = np.asarray(Image.open(io.BytesIO(raw)).convert('RGB')).astype(float)
+def wms(layer, time):
+    url = ('https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0'
+           '&LAYERS=%s&STYLES=&CRS=EPSG:3857&BBOX=%d,%d,%d,%d&WIDTH=%d&HEIGHT=%d&FORMAT=image/png&TIME=%s'
+           % (layer, X0, Y0, X1, Y1, W, H, time))
+    raw = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'color-sky-awe-pilot/1.0'}), timeout=180).read()
+    return np.asarray(Image.open(io.BytesIO(raw)).convert('RGB')).astype(float)
+# Skyglow (and the score's darkness) from Black Marble 2016: bright towns only, as tuned in the first pilot.
+a = wms('VIIRS_Black_Marble', '2016-01-01')
 r, g, b = a[..., 0], a[..., 1], a[..., 2]
 Y = 0.3 * r + 0.59 * g + 0.11 * b
-bg = np.median(Y)
-# lights are warm (r > b); the dark land/sea background is blue-gray with r under ~28
-Lr = np.clip(r - 28, 0, None) / 227.0 * np.clip((r - b + 30) / 60, 0, 1)
-L = Lr ** 2.2                                        # undo display gamma, roughly linear radiance (drives skyglow and score)
-print('image', a.shape, 'background Y', round(float(bg), 1), 'lit px', int((Lr > 0.02).sum()))
+w = np.clip((r - 0.85 * b) / (0.15 * b + 1), 0, 1)
+L = (np.where(Y > 40, Y * w, 0) / 255.0) ** 2.2      # undo display gamma, roughly linear radiance
+# Local glow (display only) from City Lights 2012, which keeps small towns: lights are warm, background blue-gray, r under ~28
+c = wms('VIIRS_CityLights_2012', '2012-01-01')
+Lr = np.clip(c[..., 0] - 28, 0, None) / 227.0 * np.clip((c[..., 0] - c[..., 2] + 30) / 60, 0, 1)
+print('lit px: black marble', int((L > 0).sum()), 'city lights', int((Lr > 0.02).sum()))
 
 px_km = (X1 - X0) / W / 1000 * math.cos(math.radians(61.1))
 def fftconv(A, K):
@@ -42,7 +46,7 @@ al_sky = np.clip((lg - math.log10(0.0015)) / (math.log10(0.5) - math.log10(0.001
 n2 = int(3 / px_km); y2, x2 = np.mgrid[-n2:n2 + 1, -n2:n2 + 1]; k2 = np.exp(-(np.hypot(x2, y2) * px_km / 1.0) ** 2); k2 /= k2.max()
 loc = np.maximum(fftconv(Lr, k2), 0); loc /= np.percentile(loc[loc > 0], 99.5)
 ll = np.log10(np.maximum(loc, 1e-6))
-al_loc = np.clip((ll + 2.3) / 2.3, 0, 1) ** 1.2 * 0.8
+al_loc = np.clip((ll + 2.4) / 2.4, 0, 1) ** 0.8 * 0.6
 al = np.maximum(al_sky, al_loc)
 img = np.zeros((H, W, 4), np.uint8)
 img[..., 0] = 255; img[..., 1] = (190 + 60 * al).astype(np.uint8); img[..., 2] = (60 + 150 * al ** 4).astype(np.uint8)
