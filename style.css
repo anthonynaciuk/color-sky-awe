@@ -151,3 +151,8 @@ a{color:var(--acc)}
 .region:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 #hourlabel em{font-style:normal;font-weight:400;color:#d9a441}
 #sheetbody .muted+.muted{margin-top:6px}#sheetbody .muted+.muted+.big{margin-top:10px}
+/* area buttons and data age */
+.seg.areas{display:flex;margin:0 0 10px;width:100%}.seg.areas[hidden]{display:none}
+.seg.areas button{flex:1 1 auto;padding:6px 4px;font-size:11.5px;min-height:36px;white-space:nowrap}
+#v-spots .seg.areas{margin:0}
+.fresh{margin:8px 0 0;font-size:11.5px;color:var(--mut)}.fresh.old{color:#d9a441}

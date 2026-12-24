@@ -16,7 +16,8 @@ window.REGION = (() => {
   });
   window.addEventListener('pageshow', () => { sel.value = k; });     // back button: show the region that is on screen
   const v = (document.currentScript.src.split('?')[1] || '');
-  for (const f of [all[k].dir + 'grids.js', 'data/kp.js', all[k].dir + 'places.js', 'moon.js?' + v, 'tour.js?' + v, 'app.js?' + v]) {
+  window.APPV = v ? '?' + v : '';
+  for (const f of [all[k].dir + 'grids.js?' + v, 'data/kp.js?' + v, all[k].dir + 'places.js?' + v, 'moon.js?' + v, 'tour.js?' + v, 'app.js?' + v]) {
     const s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s);
   }
   return Object.assign({ id: k }, all[k]);

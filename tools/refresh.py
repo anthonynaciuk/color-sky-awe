@@ -1,6 +1,6 @@
-# Hourly data refresh for the aurora pilot. Runs in GitHub Actions.
+# Data refresh for the aurora pilot. Runs in GitHub Actions.
 # Rewrites data/kp.js (NOAA SWPC Kp 3-day forecast + 27-day outlook), data/clouds.png (NWS NDFD Alaska sky cover,
-# all forecast hours for about 7 days, one 100x155 frame per hour stacked top to bottom) and the frame times in data/grids.js.
+# all forecast hours for about 7 days, one frame per hour stacked top to bottom) and the frame times in data/grids.js.
 # Both sources are US Government works: public domain, commercial use allowed.
 # The darkness grid and the map rasters are kept as they are (see tools/process.py for how they were made).
 # Needs: numpy, scipy, pygrib, pillow.  Usage: python tools/refresh.py <site folder>
@@ -11,8 +11,9 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 DATA = os.path.join(ROOT, 'data')
 UA = {'User-Agent': 'color-sky-awe-pilot/1.0'}
 KP_URL = 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json'
-SKY_URLS = ['https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/AR.alaska/VP.001-003/ds.sky.bin',
-            'https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/AR.alaska/VP.004-007/ds.sky.bin']
+# the same files in two places: NOAA's public copy on AWS (new file every hour at about :50), then the NWS server
+SKY_HOSTS = ['https://noaa-ndfd-pds.s3.amazonaws.com/opnl/', 'https://tgftp.nws.noaa.gov/SL.us008001/ST.opnl/DF.gr2/DC.ndfd/']
+SKY_FILES = ['AR.alaska/VP.001-003/ds.sky.bin', 'AR.alaska/VP.004-007/ds.sky.bin']
 OUTLOOK_URL = 'https://services.swpc.noaa.gov/text/27-day-outlook.txt'
 NOW = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
 
@@ -72,13 +73,16 @@ def refresh_clouds(G):
     from scipy.spatial import cKDTree
     from PIL import Image
     msgs, seen, lats, lons, issued = [], set(), None, None, None
-    for k, url in enumerate(SKY_URLS):
-        path = '/tmp/ds.sky.%d.bin' % k
-        try:
-            open(path, 'wb').write(get(url, 300))
-        except Exception as e:
-            if k == 0: raise
-            print('clouds: skipped', url, e); continue
+    for k, name in enumerate(SKY_FILES):
+        path = '/tmp/ds.sky.%d.bin' % k; got = False
+        for host in SKY_HOSTS:
+            try:
+                open(path, 'wb').write(get(host + name, 120)); got = True; break
+            except Exception as e:
+                print('clouds: skipped', host + name, e)
+        if not got:
+            if k == 0: raise RuntimeError('clouds: no source answered')
+            continue
         for g in pygrib.open(path):
             if g.validDate in seen: continue
             if lats is None: lats, lons = g.latlons()
@@ -121,6 +125,15 @@ def refresh_clouds(G):
     print('clouds.png: %d frames, %d bytes' % (len(stack), os.path.getsize(os.path.join(DATA, 'clouds.png'))))
 
 
+LIVE = 'https://anthonynaciuk.github.io/color-sky-awe/data/'
+def keep_live(G):                                     # no new forecast: carry over the clouds that are online now, with their own age
+    s = get(LIVE + 'grids.js').decode(); L = json.loads(s[s.index('=') + 1:].strip().rstrip(';'))
+    if L['bbox'] != G['bbox'] or L['grid'] != G['grid'] or not L.get('frames'): raise RuntimeError('the live copy has another map size')
+    open(os.path.join(DATA, 'clouds.png'), 'wb').write(get(LIVE + 'clouds.png'))
+    G.update({k: L.get(k) for k in ('frames', 'cloudsIssued', 'updated')})
+    open(os.path.join(DATA, 'grids.js'), 'w').write('window.GRIDS=' + json.dumps(G, separators=(',', ':')) + ';\n')
+
+
 if __name__ == '__main__':
     ok = True
     try:
@@ -130,5 +143,9 @@ if __name__ == '__main__':
     try:
         refresh_clouds(load_grids())
     except Exception as e:
-        ok = False; print('Cloud refresh failed, keeping last file:', e)
+        ok = False; print('Cloud refresh failed:', e)
+        try: keep_live(load_grids()); print('kept the clouds that are online now')
+        except Exception as e2: print('and the live copy could not be used:', e2)
+    G = load_grids()                                  # open pages look at this small file to see whether newer data is out
+    json.dump({'updated': G.get('updated')}, open(os.path.join(DATA, 'updated.json'), 'w'))
     sys.exit(0 if ok else 1)

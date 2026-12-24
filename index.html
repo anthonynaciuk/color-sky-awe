@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aurora viewing pilot</title>
-<meta name="claude:search" content="A working pilot of an aurora viewing app for Southcentral Alaska, Revelstoke BC and Edmonton AB. It shows a dark map with forecast cloud hatching, night-light glow and clear, dark pockets near the road system, an hourly time slider across several nights, and 0 to 100 viewing scores for spots, colored by geomagnetic Kp. Similar to an aurora forecast or night-sky planner app.">
+<meta name="claude:search" content="A working pilot of an aurora viewing app for Alaska (Anchorage, Denali, Fairbanks, Glennallen, Valdez), Revelstoke BC and Edmonton AB. It shows a dark map with forecast cloud hatching, night-light glow and clear, dark pockets near the road system, an hourly time slider across several nights, and 0 to 100 viewing scores for spots, colored by geomagnetic Kp. Similar to an aurora forecast or night-sky planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=dev">
@@ -13,7 +13,7 @@
 <div class="app">
   <header>
     <div class="top">
-      <h1>Aurora pilot<small class="region"><span id="regionname">Southcentral Alaska</span><i aria-hidden="true"></i><select id="region" aria-label="Region"></select></small></h1>
+      <h1>Aurora pilot<small class="region"><span id="regionname">Alaska</span><i aria-hidden="true"></i><select id="region" aria-label="Region"></select></small></h1>
       <div class="cards"><span class="chip" id="kpchip">Kp</span><span class="chip moon" id="moonchip">Moon</span><span class="chip moon" id="cloudchip">Clouds</span></div>
       <button id="help" class="help" aria-label="How to use this app">?</button>
     </div>
@@ -27,10 +27,12 @@
         <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
       </div>
       <div class="slider">
+        <div class="seg areas" id="areas" role="group" aria-label="Go to area" hidden></div>
         <div class="legend"><span><i class="lg-h"></i>Clouds, thicker = more</span><span><i class="lg-c"></i>Clear and dark</span><span><i class="lg-l"></i>Light glow</span><span><i class="lg-r"></i>Roads</span><span><i class="lg-b"></i>Bright city sky</span></div>
         <div class="row"><span id="hourlabel"></span><span>Drag to change time</span></div>
         <input type="range" id="hour" min="0" max="1" step="1" value="0" aria-label="Time">
         <div class="ticks" id="ticks"></div>
+        <p id="fresh" class="fresh"></p>
       </div>
       <div class="panel">
         <div id="top3" style="display:grid;gap:6px"></div>
@@ -39,21 +41,23 @@
 
     <section class="view" id="v-spots" hidden>
       <div class="panel">
-        <h2>Spots</h2><div class="seg" id="spotnights" role="group" aria-label="Night"></div><p id="spotsub"></p>
+        <h2>Spots</h2><div class="seg areas" id="areas2" role="group" aria-label="Area" hidden></div><div class="seg" id="spotnights" role="group" aria-label="Night"></div><p id="spotsub"></p>
         <div id="spotlist" style="display:grid;gap:6px"></div>
-        <p id="scorenote">Score is 0 to 100: clear sky times darkness. A perfectly clear night past the road at Hatcher Pass scores 100. Color shows Kp, the same everywhere: dull green 1 to 2, green 3 to 4, pink 5, purple 6, deep purple 7 and up (6 and up pulse). Faded cards score under 40. Hatching marks clouds, thicker for more. A blue outline marks clear (under 25% cloud) and dark sky.</p>
+        <p id="scorenote">Score is 0 to 100: clear sky times darkness. A perfectly clear night past the road at Hatcher Pass scores 100. Computed spots also count how open the view north is. Color shows Kp: dull green 1 to 2, green 3 to 4, pink 5, purple 6, deep purple 7 and up (6 and up pulse). Faded means a score under 40, or aurora too weak for that place. Hatching marks clouds, thicker for more. A blue outline marks clear (under 25% cloud) and dark sky.</p>
+        <p id="computednote" hidden>Spots outside the Anchorage area are worked out by computer from public places near roads: darkness, city glow to the north, and hills or trees to the north. Nobody has checked them in person. Snow, gates and closures can block them in winter, so check first and never stop on the highway.</p>
       </div>
     </section>
 
     <section class="view" id="v-space" hidden>
       <div class="panel">
         <h2>Space weather</h2>
-        <p id="spacenote">Aurora is 100 to 300 km up, so its strength is about the same from Seward to Talkeetna. What changes your view is clouds, light and the moon.</p>
+        <p id="spacenote">Driving an hour or two north barely changes the aurora, since it is 100 to 300 km up. Across the state it does: Fairbanks sits under it far more often than Anchorage. Under a clear, dark sky, Good starts at Kp 2 from Nenana and Delta Junction north, Kp 3 from Cantwell and Glennallen north, and Kp 4 south of there.</p>
+        <p id="kpnote"></p>
         <div id="spacetext" style="display:grid;gap:6px"></div>
         <h3 id="kphead">Kp by 3-hour block, Alaska time</h3>
         <div id="kpbars"></div>
         <p id="kpsrc"></p>
-        <p class="credits" id="credits">Data: <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA SWPC</a>, <a href="https://digital.weather.gov/" target="_blank" rel="noopener">NWS forecast grids</a>, <a href="https://earthdata.nasa.gov/" target="_blank" rel="noopener">NASA VIIRS night lights (2012)</a>, <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>. Moon math from <a href="https://github.com/mourner/suncalc" target="_blank" rel="noopener">SunCalc</a> (BSD). Not a safety tool: check roads and the official forecast before you drive.</p>
+        <p class="credits" id="credits">Data: <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA SWPC</a>, <a href="https://digital.weather.gov/" target="_blank" rel="noopener">NWS forecast grids</a>, <a href="https://earthdata.nasa.gov/" target="_blank" rel="noopener">NASA VIIRS night lights</a>, <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>. Roads and places outside the Anchorage area: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>. Trees: <a href="https://esa-worldcover.org/" target="_blank" rel="noopener">© ESA WorldCover project 2021</a>, contains modified Copernicus Sentinel data (CC BY 4.0). Moon math from <a href="https://github.com/mourner/suncalc" target="_blank" rel="noopener">SunCalc</a> (BSD). Not a safety tool: check roads and the official forecast before you drive.</p>
       </div>
     </section>
 

@@ -1,0 +1,40 @@
+name: Fresh data by 4 AM and 4 PM Alaska time
+
+# GitHub starts scheduled runs hours late. So this one asks to start well ahead, sleeps until six minutes before the next
+# 4 AM or 4 PM in Anchorage (clock changes included), then starts the refresh. The National Weather Service puts a new
+# file out at about ten to the hour, and its main forecast updates land in the ones just before 4 AM and 4 PM.
+# It stops at once when the next 4 o'clock is too far off, so the server is not kept waiting around the clock.
+# Only one waits at a time; a second start queues behind it and then stops too.
+
+on:
+  schedule:
+    # 4 AM / 4 PM Alaska is 13 / 01 UTC in winter and 12 / 00 UTC in summer
+    - cron: '41 7,8,10 * * *'
+    - cron: '41 19,20,22 * * *'
+  workflow_dispatch:
+    inputs:
+      test_minutes:
+        description: Pretend the target is this many minutes from now (testing)
+        default: ''
+
+permissions:
+  actions: write    # to start the refresh
+
+concurrency:
+  group: on-time
+  cancel-in-progress: false
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - name: Wait for six minutes before the next 4 o'clock
+        id: wait
+        env: { TEST_MINUTES: '${{ inputs.test_minutes }}' }
+        run: python3 tools/wait_until_four.py
+      - name: Start the refresh
+        if: steps.wait.outputs.go == 'yes'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run refresh-and-publish.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"

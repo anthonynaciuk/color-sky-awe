@@ -1,4 +1,4 @@
-# Light layer for the regions in data/regions.js, from the same NASA night-light pictures as Alaska's (tools/light.py).
+# Light layer for the regions in data/regions.js, from the same NASA night-light pictures as Alaska's (the first light layer (tools/build_alaska.py)).
 # Lights up to 140 km outside the map count too, and brightness is measured against downtown Anchorage, so a small
 # town looks small. Writes light.png, the darkness grid (grids.js) and north.npy .
 # Needs: numpy, scipy, pillow.  Usage: python tools/build_light.py <site folder> <folder with or for the raw pictures>
@@ -20,7 +20,7 @@ def picture(name, layer, day, box, w, h):
         open(f, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'color-sky-awe-pilot/1.0'}), timeout=180).read())
     return np.asarray(Image.open(f).convert('RGB')).astype(float)
 
-def radiance(a):                                      # same steps as tools/light.py
+def radiance(a):                                      # same steps as the first light layer (tools/build_alaska.py)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; Y = 0.3 * r + 0.59 * g + 0.11 * b
     return (np.where(Y > 40, Y * np.clip((r - 0.85 * b) / (0.15 * b + 1), 0, 1), 0) / 255.0) ** 2.2
 def kernel(km, sector=False):

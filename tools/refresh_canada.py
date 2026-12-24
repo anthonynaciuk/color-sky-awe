@@ -60,7 +60,7 @@ def from_live(regs, runs=None):                      # reuse what is published. 
         if runs and L.get('cloudRuns') != runs: return False
         png = get(LIVE + r['dir'] + 'clouds.png')
         if Image.open(io.BytesIO(png)).size != (r['gw'], r['gh'] * len(L['frames'])): return False
-        G.update({f: L.get(f) for f in FIELDS}, updated=NOW.strftime('%Y-%m-%dT%H:%M:%SZ')); got[k] = (r, G, png)
+        G.update({f: L.get(f) for f in FIELDS}, updated=NOW.strftime('%Y-%m-%dT%H:%M:%SZ') if runs else L.get('updated')); got[k] = (r, G, png)
     for a in got.values(): save(*a)
     return True
 

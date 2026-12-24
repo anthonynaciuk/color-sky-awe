@@ -4,19 +4,15 @@ on:
   push:
     branches: [main]
   schedule:
-    # GitHub skips many scheduled runs on busy hours, so ask three times an hour to get at least one
+    # In-between refreshes. GitHub drops most of these (a run every 5 to 8 hours in practice); on-time.yml aims for 4 AM and 4 PM
     - cron: '7,27,47 * * * *'
   workflow_dispatch:
-    inputs:
-      light:
-        description: Rebuild the light layer from NASA VIIRS
-        type: boolean
-        default: false
 
 permissions:
-  contents: write   # only the optional light rebuild commits
+  contents: read
   pages: write
   id-token: write
+  actions: write    # only to start on-time.yml
 
 concurrency:
   group: pages
@@ -31,20 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Python packages
-        run: pip install numpy scipy pygrib pillow
-      - name: Light diagnostics (only on request)
-        if: contains(github.event.head_commit.message, '[lightdiag]')
-        continue-on-error: true
-        run: python tools/light_diag.py
-      - name: Rebuild light layer (only on request)
-        if: inputs.light || contains(github.event.head_commit.message, '[light]')
-        continue-on-error: true
-        run: |
-          python tools/light.py .
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/light.png data/grids.js
-          git commit -m "Rebuild light layer from NASA VIIRS" && git push || echo "nothing to commit"
+        run: pip install --prefer-binary numpy scipy pygrib pillow
       - name: Refresh Kp (NOAA SWPC) and clouds (NWS NDFD)
         continue-on-error: true   # if a source is down, publish the last good data
         run: python tools/refresh.py .
@@ -52,10 +35,15 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: python tools/refresh_canada.py .
+      - name: Pass a scheduled start on to on-time.yml, one more chance to have it waiting before the next 4 o'clock
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run on-time.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
       - name: Stage site
         run: |
           mkdir _site
-          cp -r index.html boot.js app.js moon.js tour.js style.css data _site/
+          cp -r index.html boot.js app.js nws.js moon.js tour.js style.css data _site/
           sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" _site/index.html   # new code reaches phones without a stale cache
       - uses: actions/upload-pages-artifact@v4
         with:
