@@ -1,6 +1,6 @@
 # Cloud refresh for the regions in data/regions.js (Revelstoke, Edmonton). Runs in GitHub Actions with refresh.py.
 # Source: Environment and Climate Change Canada, MSC Datamart, total cloud cover. Finest model first:
-#   HRDPS 2.5 km to 48 h, RDPS 10 km to 84 h, GDPS 15 km after that (marked rough in the app).
+#   HRDPS 2.5 km to 48 h, RDPS 10 km to 84 h, GDPS 15 km, every 3 hours, after that (marked rough in the app).
 # Licence: https://eccc-msc.github.io/open-data/licence/readme_en (commercial use allowed, source must be named).
 # Only night hours are fetched. If the live site already has the newest model runs, its files are reused.
 # Writes data/<region>/clouds.png (one frame per hour, stacked) and the frame times in data/<region>/grids.js.
@@ -77,13 +77,14 @@ def refresh(regs):
     except Exception as e: print('Canada clouds: nothing to reuse (%s)' % e)
 
     zones = [ZoneInfo(r['tz']) for r in regs.values()]
-    night = lambda t: any((h := t.replace(tzinfo=dt.timezone.utc).astimezone(z).hour) >= 16 or h <= 8 for z in zones)
+    night = lambda t, wide=0: any((h := t.replace(tzinfo=dt.timezone.utc).astimezone(z).hour) >= 16 - wide or h <= 8 + wide for z in zones)
     jobs, t, end = [], NOW.replace(minute=0, second=0) - HOUR, NOW + dt.timedelta(hours=128)
     while t <= end:
-        if night(t):
-            for i, (n, folder, stem, last, sm) in enumerate(MODELS):
-                h = int((t - runs[n]) / HOUR) if runs[n] else -1
-                if 1 <= h <= last: jobs.append((t, i, h)); break
+        for i, (n, folder, stem, last, sm) in enumerate(MODELS):
+            h = int((t - runs[n]) / HOUR) if runs[n] else -1
+            if 1 <= h <= last:
+                if (h % 3 == 0 and night(t, 3)) if n == 'GDPS' else night(t): jobs.append((t, i, h))
+                break
         t += HOUR
     def fetch(j):
         t, i, h = j; n, folder, stem, last, sm = MODELS[i]
@@ -93,7 +94,7 @@ def refresh(regs):
             try: return t, i2, get(url(folder, stem, runs[n], int((t - runs[n]) / HOUR)))
             except Exception as e: err = e
         print('missing', t, err); return None
-    with cf.ThreadPoolExecutor(6) as ex: got = [g for g in ex.map(fetch, jobs) if g]
+    with cf.ThreadPoolExecutor(8) as ex: got = [g for g in ex.map(fetch, jobs) if g]
     print('Canada clouds: %s, %d of %d hours, %.0f MB' % (tag, len(got), len(jobs), sum(len(g[2]) for g in got) / 1e6))
     if len(got) < 0.8 * len(jobs): raise RuntimeError('too many missing hours')
 
