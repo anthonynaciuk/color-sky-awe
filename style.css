@@ -131,3 +131,14 @@ a{color:var(--acc)}
 .chip.moon em{font-style:normal;font-weight:600;margin-left:auto;padding-left:6px}
 .chip.moon.mg em{color:var(--mid)}.chip.moon.mo em{color:#d9a441}.chip.moon.mb em{color:#ff7a6b}
 #outlook p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* main problem label on top of the map */
+.problem{position:absolute;left:8px;right:56px;top:8px;z-index:2;font-size:12px;line-height:1.35;padding:5px 8px;border-radius:6px;background:rgba(7,9,11,.82);border:1px solid var(--line);pointer-events:none}
+.problem b{font-weight:600}
+.problem.bad b{color:#ff8a7a}.problem.ok b{color:#d9a441}.problem.good b{color:var(--mid)}
+/* Good and Exceptional glow and pulse */
+#outlook .steps span.on.s3,#outlook .steps span.on.s4{background:rgba(61,220,132,.1);color:#5cf0a0;border-color:#3ddc84}
+#outlook .steps span.on.s3{animation:glow3 2.6s ease-in-out infinite}
+#outlook .steps span.on.s4{color:#7dffbf;border-color:#7dffbf;animation:glow4 1.3s ease-in-out infinite}
+@keyframes glow3{0%,100%{text-shadow:0 0 3px rgba(61,220,132,.5);box-shadow:0 0 4px rgba(61,220,132,.25)}50%{text-shadow:0 0 9px rgba(61,220,132,.95);box-shadow:0 0 12px rgba(61,220,132,.5)}}
+@keyframes glow4{0%,100%{text-shadow:0 0 5px rgba(125,255,191,.7);box-shadow:0 0 8px rgba(61,220,132,.4)}50%{text-shadow:0 0 14px #7dffbf,0 0 24px rgba(61,220,132,.8);box-shadow:0 0 22px rgba(61,220,132,.85)}}
+@media(prefers-reduced-motion:reduce){#outlook .steps span.on.s3,#outlook .steps span.on.s4{text-shadow:0 0 8px rgba(61,220,132,.9)}}

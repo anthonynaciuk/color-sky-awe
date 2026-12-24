@@ -16,6 +16,9 @@ const F_DAY = fmt({ weekday: 'short', month: 'short', day: 'numeric' }), F_WD = 
 const hourLabel = ms => F_HOUR.format(ms).replace(/\s/g, ' ');
 const dayLabel = ms => F_DAY.format(ms).replace(',', '');
 
+// ---------- test overrides: ?sim=clear or ?sim=cloudy, ?kp=6 ----------
+const Q = new URLSearchParams(location.search), SIM = Q.get('sim'), KPO = Q.has('kp') ? +Q.get('kp') : null;
+
 // ---------- state ----------
 let S = { tab: 'map', slot: 0, spot: null };
 
@@ -36,6 +39,7 @@ function framesFromPng(img) {
 const cloudCache = new Map();
 function cloudAt(ms) {                      // cloud % grid at a time, linear between forecast frames
   if (cloudCache.has(ms)) return cloudCache.get(ms);
+  if (SIM === 'clear' || SIM === 'cloudy') { const o = new Float32Array(GW * GH).fill(SIM === 'clear' ? 5 : 85); cloudCache.set(ms, o); return o; }
   const i = FRAMES.findIndex(f => f.t >= ms);
   let a, b, w = 0;
   if (i === 0) a = b = FRAMES[0];
@@ -78,7 +82,7 @@ function buildTimeline() {
 // ---------- scores ----------
 const KPR = (window.KP.rows || []).map(r => ({ t: Date.parse(r[0] + ':00Z'), kp: r[1], type: r[2] })).sort((a, b) => a.t - b.t);
 function kpRow(ms) { let v = null; for (const r of KPR) { if (r.t <= ms) v = r; else break; } return v || KPR[0] || { kp: 0, type: 'o' }; }
-const kpAt = ms => kpRow(ms).kp;
+const kpAt = ms => KPO ?? kpRow(ms).kp;
 function pointAt(ms, lat, lon) {
   const [fx, fy] = merc(lat, lon);
   const cloud = sample(cloudAt(ms), fx, fy), dark = sample(DARK, fx, fy) / 250;
@@ -95,7 +99,8 @@ const ADVICE = {
 function outlook(p, goal = 'see') {
   const k = Math.max(0, Math.min(9, Math.round(p.kp)));
   const kpf = goal === 'photo' ? [0.1,0.18,0.3,0.5,0.68,0.85,0.95,1,1,1][k] : [0.2,0.3,0.45,0.65,0.8,0.92,1,1,1,1][k];
-  const v = kpf * (p.score / 100) * (1 - (goal === 'photo' ? 0.45 : 0.2) * p.moonBright);
+  const v = goal === 'photo' ? kpf * (p.score / 100) * (1 - 0.45 * p.moonBright)
+    : kpf * Math.max(0, 1 - p.cloud / 100) * (0.5 + 0.5 * p.dark) * (1 - 0.2 * p.moonBright);   // clouds and weak aurora decide; light and moon only soften
   const i = v < 0.12 ? 0 : v < 0.3 ? 1 : v < 0.5 ? 2 : v < 0.72 ? 3 : 4;
   return { i, word: STEPS[i], advice: ADVICE[goal][i] };
 }
@@ -287,6 +292,10 @@ $('zin').onclick = () => { zoomAt(cw / 2, ch / 2, 1.4); clamp(); draw(); };
 $('zout').onclick = () => { zoomAt(cw / 2, ch / 2, 1 / 1.4); clamp(); draw(); };
 
 // ---------- panels ----------
+function cloudIcon(c) {                     // cloud outline, filled more as cover grows
+  const a = (0.15 + 0.85 * Math.min(1, c / 100)).toFixed(2);
+  return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 12.5h7.2a2.8 2.8 0 0 0 .3-5.6A3.8 3.8 0 0 0 4.7 6.2 3.2 3.2 0 0 0 4.5 12.5z" fill="rgba(226,232,238,${a})" stroke="#c9d1d9" stroke-width=".8"/></svg>`;
+}
 function moonIcon(f, phase, up, bright) {   // lit part by phase (waxing lit on the right), glow by how bright it is in the sky
   const r = 7, c = 8, waxing = phase < 0.5, rx = r * Math.abs(1 - 2 * f), gib = f > 0.5;
   const s1 = waxing ? 1 : 0, s2 = waxing ? (gib ? 1 : 0) : (gib ? 0 : 1);
@@ -308,7 +317,7 @@ function renderTop() {
   $('kpchip').textContent = 'Kp ' + Math.round(kph) + ' ' + KPWORD[lv];
   $('kpchip').title = 'Kp ' + kph.toFixed(1) + ' at ' + hourLabel(ms) + ', same across the region';
   const mb = alt > 0 ? ill.fraction * Math.min(1, Math.sin(alt * Math.PI / 180) * 2.5) : 0;
-  const mv = alt <= 0 ? ['Moon down', 'good', 'g'] : mb > 0.6 ? ['Bright moon', 'bad', 'b'] : mb > 0.25 ? ['Some moonlight', 'ok', 'o'] : ['Dim moon', 'good', 'g'];
+  const mv = alt <= 0 ? ['Moon down', 'good', 'g'] : mb > 0.6 ? ['Bright moon', 'ok', 'o'] : mb > 0.25 ? ['Some moonlight', 'ok', 'o'] : ['Dim moon', 'good', 'g'];
   $('moonchip').className = 'chip moon m' + mv[2];
   $('moonchip').title = Math.round(ill.fraction * 100) + '% lit, ' + (alt > 0 ? Math.round(alt) + '° up' : 'below the horizon') + ' at ' + hourLabel(ms);
   $('moonchip').innerHTML = moonIcon(ill.fraction, ill.phase, alt > 0, mb) + `<span>${mv[0]}</span><em>${mv[1]}</em>`;
@@ -317,8 +326,25 @@ function renderTop() {
   const ranked = SPOTS.filter(s => s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon) })).sort((a, b) => b.p.score - a.p.score);
   const top = ranked[0], o = outlook(top.p);
   $('outlook').innerHTML = `<div class="steps">${STEPS.map((w, i) => `<span class="${i === o.i ? 'on s' + i : ''}">${esc(w)}</span>`).join('')}</div>
-    <p><b>${esc(o.word)}.</b> ${esc(o.advice)} Best: ${esc(top.s.name.split(',')[0])} (${top.p.score}).${esc(moonNote(top.p))}</p>`;
+    <p><b>${esc(o.word)}.</b> ${esc(o.advice)} Best: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
   $('top3').innerHTML = ranked.slice(0, 3).map(({ s, p }) => card(s, p, hourLabel(ms))).join('');
+  // cloud card: clouds at the clearest spot right now
+  const cmin = Math.min(...ranked.map(r => r.p.cloud)), cv = cmin < CLEAR ? ['Clear spots', 'good', 'g'] : cmin < 60 ? ['Some cloud', 'ok', 'o'] : ['Cloudy', 'bad', 'b'];
+  $('cloudchip').className = 'chip moon m' + cv[2];
+  $('cloudchip').title = 'Clearest spot ' + Math.round(cmin) + '% cloud at ' + hourLabel(ms);
+  $('cloudchip').innerHTML = cloudIcon(cmin) + `<span>${cv[0]}</span><em>${cv[1]}</em>`;
+  // main problem: only clouds or a quiet aurora stop a night. Moon and city light are a heads-up.
+  const clearest = ranked.reduce((a, b) => (a.p.cloud <= b.p.cloud ? a : b)), round5 = x => Math.max(0, Math.floor(x / 5) * 5);
+  const notes = [];
+  if (mb > 0.6) notes.push(Math.round(ill.fraction * 100) >= 95 ? 'Full moon' : 'Bright moon');
+  notes.push('city lights');
+  const tip = notes.join(' and ') + ', so head somewhere darker.';
+  let pr, cls;
+  if (cmin >= 60) { pr = `<b>Main problem: clouds.</b> Every spot is ${round5(cmin)}% cloud or more.`; cls = 'bad'; }
+  else if (Math.round(kph) <= 2) { pr = `<b>Main problem: quiet aurora</b> (Kp ${Math.round(kph)}). Clear sky alone won't show much.`; cls = 'bad'; }
+  else if (cmin >= CLEAR) { pr = `<b>Some cloud.</b> Clearest: ${esc(clearest.s.name.split(',')[0])}, ${Math.round(clearest.p.cloud)}%. ${notes.length > 1 ? notes[0] + ' too.' : ''}`; cls = 'ok'; }
+  else { pr = `<b>Clear skies.</b> ${tip[0].toUpperCase() + tip.slice(1)} Best: ${esc(top.s.name.split(',')[0])}.`; cls = 'good'; }
+  $('problem').className = 'problem ' + cls; $('problem').innerHTML = pr;
 }
 function card(s, p, when) {
   const o = outlook(p), faint = p.score < 40 ? ' faint' : '';
