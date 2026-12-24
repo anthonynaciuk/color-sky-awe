@@ -3,7 +3,7 @@
 # paved road, rated by darkness (NASA lights, half from the whole sky, half from the glow to the north) and by how
 # much of the northern sky hills (AWS Terrain Tiles) and trees (ESA WorldCover, taken as 18 m tall) hide.
 # Needs: numpy, scipy, pillow, rasterio. Usage: python tools/build_places.py <site folder> <folder with OSM json.gz + *_glow.npy> <work folder>
-import sys, os, json, gzip, math, concurrent.futures as cf
+import sys, os, re, json, gzip, math, concurrent.futures as cf
 import numpy as np
 import rasterio
 from scipy.ndimage import map_coordinates
@@ -15,7 +15,9 @@ TREE = 18.0; AZ = np.radians(np.arange(-45, 46, 7.5))
 SKY = lambda g: np.clip((np.log10(np.maximum(g, 1e-7)) - math.log10(0.012)) / (math.log10(0.5) - math.log10(0.012)), 0, 1)
 KIND = [('highway', 'rest_area', 'Rest area'), ('leisure', 'slipway', 'Boat launch'), ('tourism', 'viewpoint', 'Viewpoint'), ('highway', 'trailhead', 'Trailhead'),
         ('tourism', 'picnic_site', 'Picnic area'), ('natural', 'beach', 'Beach'), ('leisure', 'beach_resort', 'Beach'), ('amenity', 'parking', 'Parking lot')]
-SPACING = {'revelstoke': 2.5, 'edmonton': 7}
+SKIP = re.compile(r'\bCamp\b|Farm|Petro|Golf|Resort|Athletic|Generating|Brake Check|Chain|Church|School|Hospital|Bostock|Cemetery', re.I)   # private, lit, trucks only or winter permit parking
+NEARTOWN = {'city': 3, 'town': 2.5, 'village': 0.8, 'hamlet': 0.4}   # km: street lights, and usually someone's street
+SPACING = {'revelstoke': 2.5, 'edmonton': 5}
 
 def treeview(la, lo):                                # north horizon from trees, best standing place within 70 m
     T = (int(math.floor(la / 3) * 3), int(math.floor(lo / 3) * 3)); c = math.cos(math.radians(la)); N, M = 90, 80
@@ -48,7 +50,7 @@ for k, r in load(root).items():
         t = w['tags']
         if t.get('access') in ('private', 'no') or t.get('surface') in ('gravel', 'unpaved', 'dirt', 'ground', 'compacted', 'fine_gravel') and k == 'revelstoke': continue
         if 'Meadows in the Sky' in t.get('name', '') or t.get('seasonal') == 'yes': continue
-        lab = t.get('name') if not t.get('ref') else ('Highway ' + t['ref'].split(';')[0])
+        lab = t.get('name') if not t.get('ref') else 'Highway ' + re.sub(r'^[A-Z]+ ', '', t['ref'].split(';')[0])
         g = w['geometry']; seg += [(p['lat'], p['lon'], q['lat'], q['lon'], lab or 'a side road') for p, q in zip(g, g[1:])]
     S = np.array([s[:4] for s in seg]); ky, kx = 111.32, 111.32 * r['cos']
     def road(la, lo):
@@ -57,6 +59,8 @@ for k, r in load(root).items():
     named = [e for e in P if e['tags'].get('name') and (e['tags'].get('leisure') in ('park', 'nature_reserve') or e['tags'].get('tourism') in ('camp_site', 'picnic_site', 'viewpoint') or e['tags'].get('highway') in ('rest_area', 'trailhead') or e['tags'].get('natural') == 'water' or e['tags'].get('boundary') in ('national_park', 'protected_area'))]
     NL = np.array([[e['la'], e['lo']] for e in named])
     BAD = ('private', 'no', 'customers', 'permit', 'permissive;customers', 'residents', 'employees', 'military', 'delivery', 'emergency')
+    latin = lambda t: re.sub(r'[^\x00-\u024f]+', '', t.get('name:en') or t['name']).strip()
+    PL = [(latin(e['tags']), e['la'], e['lo'], e['tags']['place']) for e in P if e['tags'].get('place') in NEARTOWN and e['tags'].get('name')]
     cand = []
     for e in P:
         t = e['tags']; kind = next((lab for a, v, lab in KIND if t.get(a) == v), None)
@@ -67,15 +71,21 @@ for k, r in load(root).items():
         fx, fy = frac(e['la'], e['lo']); g = [float(map_coordinates(q, [[fy * MH - .5], [fx * MW - .5]], order=1, mode='nearest')[0]) for q in glow]
         dark = 1 - float(SKY(0.5 * g[0] + 0.5 * g[1]))                          # half the whole sky, half the northern quarter
         if dark < 0.4: continue
+        own = np.clip((math.log10(max(g[2], 1e-6)) + 1.4) / 1.4, 0, 1); dark *= 1 - 0.2 * own                # street lights right there
+        if dark < 0.4 or kind not in ('Rest area', 'Viewpoint', 'Boat launch') and any(float(dist_km(e['la'], e['lo'], *q[1:3])) < NEARTOWN[q[3]] for q in PL): continue
         rd, rn = road(e['la'], e['lo'])
-        if rd > (0.35 if k == 'revelstoke' else 0.8): continue
+        if rd > (0.5 if k == 'revelstoke' else 0.8): continue
         nm = t.get('name'); d = dist_km(e['la'], e['lo'], NL[:, 0], NL[:, 1])
         if not nm:
-            o = d + np.array([0.35 if q['tags'].get('natural') == 'water' else 0 for q in named]) * 1.0; i = int(o.argmin())
+            o = d + np.array([0.35 if q['tags'].get('natural') == 'water' else 0.5 if q['tags'].get('tourism') == 'camp_site' else 0 for q in named]); i = int(o.argmin())
             lim = 1.6 if named[i]['tags'].get('natural') == 'water' else 0.9
             if d[i] < lim: nm = named[i]['tags']['name']
             elif kind == 'Rest area': nm = 'Rest area on ' + rn
             else: continue
+        if SKIP.search(nm): continue
+        near = min(PL, key=lambda q: float(dist_km(e['la'], e['lo'], q[1], q[2])) + (12 if q[3] == 'hamlet' else 0))[0]
+        nm = nm[0].upper() + nm[1:]
+        if near not in nm: nm += ', near ' + near
         cand.append(dict(name=nm, kind=kind or 'Recreation site', lat=e['la'], lon=e['lo'], dark=dark, road=rn, rd=rd, km=dist, osm='%s/%s' % (e['type'], e['id'])))
     print(k, len(P), 'places,', len(cand), 'candidates')
     # hills: horizon angle from the elevation grid, out to 40 km
@@ -93,7 +103,7 @@ for k, r in load(root).items():
     cand.sort(key=lambda c: -c['q'] - (0.04 if c['kind'] in ('Rest area', 'Boat launch', 'Viewpoint') else 0) - (0.03 if c['rd'] < .3 else 0))
     keep, names = [], {}
     for c in cand:
-        if c['view'] < 0.35: continue
+        if c['view'] < 0.5: continue
         if any(float(dist_km(c['lat'], c['lon'], o['lat'], o['lon'])) < (SPACING[k] if o['km'] > 20 or k == 'revelstoke' else 4) for o in keep): continue
         if c['name'] in names: continue
         names[c['name']] = 1; keep.append(c)
@@ -129,6 +139,6 @@ for k, r in load(root).items():
     rank = {'city': 0, 'town': 1, 'village': 2, 'hamlet': 3}
     T = [(rank[e['tags']['place']], float(dist_km(La, Lo, e['la'], e['lo'])), e) for e in P if e['tags'].get('place') in rank and e['tags'].get('name')]
     T.sort(key=lambda t: (t[0], t[1])); T = [t for t in T if k == 'revelstoke' or t[0] <= 1 or (t[0] == 2 and t[1] > 45)]
-    towns = [[e['tags']['name'], round(e['la'], 4), round(e['lo'], 4)] for _, _, e in T[:40]]
+    towns = [[latin(e['tags']), round(e['la'], 4), round(e['lo'], 4)] for _, _, e in T[:40]]
     open(r['path'] + 'places.js', 'w').write('// Written by tools/build_places.py. Roads, towns and places: (c) OpenStreetMap contributors, ODbL.\n// Spots are computed suggestions, not checked in person.\nwindow.SPOTS = [\n  ' + ',\n  '.join(json.dumps(s, ensure_ascii=False) for s in spots) + '\n];\nwindow.TOWNS = ' + json.dumps(towns, ensure_ascii=False) + ';\nwindow.ROADS = ' + json.dumps(roads, separators=(',', ':')) + ';\n')
     print(' ', len(spots), 'spots', len(roads), 'roads', len(towns), 'towns', os.path.getsize(r['path'] + 'places.js'), 'bytes')

@@ -1,6 +1,6 @@
 # Light layer for the regions in data/regions.js, from the same NASA night-light pictures as Alaska's (tools/light.py).
 # Lights up to 140 km outside the map count too, and brightness is measured against downtown Anchorage, so a small
-# town looks small. Writes light.png, the darkness grid (grids.js) and north.npy (glow from the north) for the spot finder.
+# town looks small. Writes light.png, the darkness grid (grids.js) and north.npy .
 # Needs: numpy, scipy, pillow.  Usage: python tools/build_light.py <site folder> <folder with or for the raw pictures>
 import sys, os, io, json, math, base64, urllib.request
 import numpy as np
@@ -50,7 +50,7 @@ if __name__ == '__main__':
         img = np.zeros((MH, MW, 4), np.uint8); img[..., 0] = 255; img[..., 1] = 190 + 60 * al; img[..., 2] = 60 + 150 * al ** 4; img[..., 3] = al * 245
         Image.fromarray(img, 'RGBA').save(r['path'] + 'light.png', optimize=True)
         dark = 1 - SKY(crop(glow, r['gw'], r['gh']))
-        np.save('%s/%s_glow.npy' % (raw, k), np.stack([crop(glow, MW, MH), crop(north, MW, MH)]).astype(np.float32))
+        np.save('%s/%s_glow.npy' % (raw, k), np.stack([crop(glow, MW, MH), crop(north, MW, MH), crop(loc, MW, MH)]).astype(np.float32))
         f = r['path'] + 'grids.js'; G = {}
         if os.path.exists(f): s = open(f).read(); G = json.loads(s[s.index('=') + 1:].strip().rstrip(';'))
         G.update(grid={'w': r['gw'], 'h': r['gh']}, bbox=r['bbox'], dark=base64.b64encode(np.round(dark * 250).astype(np.uint8).tobytes()).decode())
