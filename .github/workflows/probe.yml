@@ -5,13 +5,50 @@ on:
 permissions:
   contents: write
 jobs:
-  probe:
+  gibs:
     runs-on: ubuntu-latest
     if: "!contains(github.event.head_commit.message, '[probe-out]')"
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
-      - run: python3 probe/fetch_ak.py 2>&1 | tee probe/ak/log.txt
+      - run: python3 probe/fetch_gibs.py 2>&1 | tee probe/log_gibs.txt
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add probe && git commit -m "[probe-out]" && git pull --rebase && git push
+          git add probe && git commit -m "[probe-out] night lights" && git pull --rebase && git push
+  osm:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[probe-out]')"
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get install -y osmium-tool || (sudo apt-get update && sudo apt-get install -y osmium-tool)
+      - run: |
+          mkdir -p probe/ak; cd /tmp
+          curl -sSfL -A color-sky-awe-pilot/1.0 -o ak.pbf https://download.geofabrik.de/north-america/us/alaska-latest.osm.pbf; ls -l ak.pbf
+          osmium extract -b -151.8,59.4,-142.7,66.2 ak.pbf -o box.pbf --overwrite
+          osmium tags-filter box.pbf w/highway=motorway,trunk,primary,secondary,tertiary,unclassified -o r.pbf --overwrite
+          osmium export r.pbf -f geojsonseq -x print_record_separator=false --add-unique-id=type_id --geometry-types=linestring -o r.json --overwrite
+          osmium tags-filter box.pbf nwr/amenity=parking nwr/highway=rest_area,services,trailhead nwr/tourism=viewpoint,picnic_site,camp_site nwr/leisure=slipway,park,nature_reserve,beach_resort nwr/natural=beach nwr/boundary=national_park,protected_area n/place=city,town,village,hamlet -o p.pbf --overwrite
+          osmium export p.pbf -f geojsonseq -x print_record_separator=false --add-unique-id=type_id -o p.json --overwrite
+          osmium tags-filter box.pbf nwr/natural=water -o w.pbf --overwrite
+          osmium export w.pbf -f geojsonseq -x print_record_separator=false --geometry-types=polygon -o w.json --overwrite
+          python3 - <<'P'
+          import json,gzip
+          def cen(c):
+              pts=[]
+              def f(x):
+                  if isinstance(x[0],(int,float)): pts.append(x)
+                  else: [f(q) for q in x]
+              f(c); xs=[p[0] for p in pts]; ys=[p[1] for p in pts]; return [round((min(ys)+max(ys))/2,5),round((min(xs)+max(xs))/2,5)]
+          O='/home/runner/work/color-sky-awe/color-sky-awe/probe/ak/'
+          R=[{'t':g['properties'],'g':[[round(b,5),round(a,5)] for a,b in g['geometry']['coordinates']]} for g in map(json.loads,open('r.json'))]
+          P=[{'id':g.get('id'),'t':g['properties'],'c':cen(g['geometry']['coordinates'])} for g in map(json.loads,open('p.json'))]
+          W=[{'id':'','t':{'name':g['properties']['name'],'natural':'water'},'c':cen(g['geometry']['coordinates'])} for g in map(json.loads,open('w.json')) if g['properties'].get('name')]
+          print(len(R),'roads',len(P),'places',len(W),'waters')
+          gzip.open(O+'roads.json.gz','wt').write(json.dumps(R)); gzip.open(O+'pois.json.gz','wt').write(json.dumps(P+W))
+          P
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe && git commit -m "[probe-out] roads and places" && git pull --rebase && git push
