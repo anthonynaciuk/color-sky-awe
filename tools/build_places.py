@@ -121,7 +121,7 @@ for k, r in load(root).items():
         d = np.abs(v[:, 0] * u[1] - v[:, 1] * u[0]) / L if L > 1e-9 else np.hypot(v[:, 0], v[:, 1]); i = int(d.argmax())
         return simp(p[:i + 1], tol)[:-1] + simp(p[i:], tol) if d[i] > tol else [p[0], p[-1]]
     cls = ('motorway', 'trunk', 'primary', 'secondary') + (('tertiary',) if k == 'revelstoke' else ())
-    lines = [[(p['lat'], p['lon']) for p in w['geometry']] for w in W if w['tags']['highway'] in cls]
+    lines = [[(p['lat'], p['lon']) for p in w['geometry']] for w in W if w['tags']['highway'] in cls and (w['tags']['highway'] != 'secondary' or w['tags'].get('ref') or k == 'revelstoke')]   # numbered highways, not city streets
     ends = {}                                         # join ways end to end, so the file stays small
     out = []
     while lines:
@@ -141,7 +141,8 @@ for k, r in load(root).items():
     roads = [[[round(a, 4), round(o, 4)] for a, o in simp(L, tol)] for L in res]
     rank = {'city': 0, 'town': 1, 'village': 2, 'hamlet': 3}
     T = [(rank[e['tags']['place']], float(dist_km(La, Lo, e['la'], e['lo'])), e) for e in P if e['tags'].get('place') in rank and e['tags'].get('name')]
-    T.sort(key=lambda t: (t[0], t[1])); T = [t for t in T if k == 'revelstoke' or t[0] <= 1 or (t[0] == 2 and t[1] > 45)]
+    pop = lambda e: int(re.sub(r'\D', '', e['tags'].get('population', '')) or 0)
+    T.sort(key=lambda t: (t[0], -pop(t[2]), t[1])); T = [t for t in T if k == 'revelstoke' or t[0] <= 1 or (t[0] == 2 and t[1] > 45)]
     towns = [[latin(e['tags']), round(e['la'], 4), round(e['lo'], 4)] for _, _, e in T[:40]]
     open(r['path'] + 'places.js', 'w').write('// Written by tools/build_places.py. Roads, towns and places: (c) OpenStreetMap contributors, ODbL.\n// Spots are computed suggestions, not checked in person.\nwindow.SPOTS = [\n  ' + ',\n  '.join(json.dumps(s, ensure_ascii=False) for s in spots) + '\n];\nwindow.TOWNS = ' + json.dumps(towns, ensure_ascii=False) + ';\nwindow.ROADS = ' + json.dumps(roads, separators=(',', ':')) + ';\n')
     print(' ', len(spots), 'spots', len(roads), 'roads', len(towns), 'towns', os.path.getsize(r['path'] + 'places.js'), 'bytes')

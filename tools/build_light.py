@@ -43,10 +43,10 @@ if __name__ == '__main__':
             return map_coordinates(A, np.meshgrid((box[3] - Y) / (2 * p) * n - .5, (X - box[0]) / (2 * p) * n - .5, indexing='ij'), order=order, mode='nearest')
         # local glow of each town's own lights, display only
         Lr = np.clip(c[..., 0] - 28, 0, None) / 227.0 * np.clip((c[..., 0] - c[..., 2] + 30) / 60, 0, 1)
-        loc = gaussian_filter(Lr, 0.7 / km); loc = loc / 0.62                     # about the 99.5th percentile over Alaska's lit area
+        loc = gaussian_filter(Lr, 1.1 / km) / 0.95
         g, l = np.maximum(crop(glow, MW, MH), 1e-7), np.maximum(crop(loc, MW, MH), 1e-6)
         al_sky = np.clip((np.log10(g) - math.log10(0.0015)) / (math.log10(0.5) - math.log10(0.0015)), 0, 1) ** 1.25
-        al = np.maximum(al_sky, np.clip((np.log10(l) + 2.4) / 2.4, 0, 1) ** 0.8 * 0.6)
+        al = np.maximum(al_sky, np.clip((np.log10(l) + 1.5) / 1.5, 0, 1) * 0.42)                 # softer than Alaska's: the prairie has a village every few km
         img = np.zeros((MH, MW, 4), np.uint8); img[..., 0] = 255; img[..., 1] = 190 + 60 * al; img[..., 2] = 60 + 150 * al ** 4; img[..., 3] = al * 245
         Image.fromarray(img, 'RGBA').save(r['path'] + 'light.png', optimize=True)
         dark = 1 - SKY(crop(glow, r['gw'], r['gh']))

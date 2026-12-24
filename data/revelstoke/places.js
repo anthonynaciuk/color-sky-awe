@@ -7,10 +7,10 @@ window.SPOTS = [
   {"id": "s3", "name": "Five Mile Boat Launch, near Revelstoke", "lat": 51.07355, "lon": -118.17413, "note": "Recreation site off Highway 23", "dark": 1.0, "view": 0.81, "hz": 10.6},
   {"id": "s4", "name": "Rutherford Beach Rest Area, near Revelstoke", "lat": 50.92839, "lon": -118.47579, "note": "Rest area off Highway 1", "dark": 1.0, "view": 0.75, "hz": 12.4},
   {"id": "s5", "name": "Shaketown Recreation Site, near Revelstoke", "lat": 50.8976, "lon": -118.17585, "note": "Parking lot off Highway 23", "dark": 1.0, "view": 0.74, "hz": 12.7},
-  {"id": "s6", "name": "Revelstoke Snowmobile Club", "lat": 51.02536, "lon": -118.23543, "note": "Parking lot off Westside Road", "dark": 0.884, "view": 0.81, "hz": 10.7},
+  {"id": "s6", "name": "Revelstoke Snowmobile Club", "lat": 51.02536, "lon": -118.23543, "note": "Parking lot off Westside Road", "dark": 0.874, "view": 0.81, "hz": 10.7},
   {"id": "s7", "name": "Carnes Creek, near Revelstoke", "lat": 51.30197, "lon": -118.28508, "note": "Recreation site off Highway 23", "dark": 1.0, "view": 0.68, "hz": 14.6},
-  {"id": "s8", "name": "Williamson Lake, near Revelstoke", "lat": 50.95968, "lon": -118.16419, "note": "Parking lot off Camozzi Road", "dark": 0.689, "view": 0.9, "hz": 7.9},
-  {"id": "s9", "name": "Revelstoke Dam", "lat": 51.04988, "lon": -118.19399, "note": "Viewpoint off Highway 23", "dark": 0.804, "view": 0.75, "hz": 12.6},
+  {"id": "s8", "name": "Revelstoke Dam", "lat": 51.04988, "lon": -118.19399, "note": "Viewpoint off Highway 23", "dark": 0.855, "view": 0.75, "hz": 12.6},
+  {"id": "s9", "name": "Williamson Lake, near Revelstoke", "lat": 50.95968, "lon": -118.16419, "note": "Parking lot off Camozzi Road", "dark": 0.686, "view": 0.9, "hz": 7.9},
   {"id": "s10", "name": "Begbie falls, near Revelstoke", "lat": 50.93117, "lon": -118.21192, "note": "Parking lot off Highway 23", "dark": 0.943, "view": 0.52, "hz": 19.4}
 ];
 window.TOWNS = [["Revelstoke", 50.998, -118.1957], ["Malakwa", 50.9378, -118.7937], ["Albert Canyon", 51.1351, -117.8588], ["Arrowhead", 50.7, -117.9167], ["Beaton", 50.7351, -117.7288]];

@@ -165,8 +165,8 @@ function bestSlot(n, s) {
   return best;
 }
 function nightKp(n) { let m = 0; for (const sl of nightSlots(n)) m = Math.max(m, kpAt(sl.t)); return m; }
-// highest score first. Computed regions: nearer wins a near tie (one point per 10 km)
-const worth = (s, p) => p.score - (NEW ? milesFrom(RG.center[0], RG.center[1], s.lat, s.lon) * 1.609344 / 10 : 0);
+// highest score first. Computed regions: nearer wins a near tie (one point per 13 km)
+const worth = (s, p) => p.score - (NEW ? milesFrom(RG.center[0], RG.center[1], s.lat, s.lon) * 1.609344 / 13 : 0);
 function kpWords(kp) {
   if (NEW) {
     const d = Math.round(kp) - GOOD, T = RG.town;
@@ -340,7 +340,8 @@ function draw() {
     }
     return false;
   };
-  for (const [nm, la, lo] of TOWNS) {
+  const far = view.s <= 1.6 * Math.max(cw / MW, ch / MH);
+  for (const [nm, la, lo] of NEW && far ? TOWNS.slice(0, 14) : TOWNS) {
     const [x, y] = toMap(la, lo), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
     if (sx < -40 || sy < -10 || sx > cw + 40 || sy > ch + 10) continue;
     place(nm, sx, sy, [[0, 14, 'c'], [0, -14, 'c'], [8, 0, 'l'], [-8, 0, 'r'], [0, 26, 'c'], [0, -26, 'c'], [20, 0, 'l'], [-20, 0, 'r']], 'rgba(230,234,238,0.75)');
@@ -452,7 +453,7 @@ function renderSpots() {
   const list = SPOTS.map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => worth(b.s, b.b.p) - worth(a.s, a.b.p));
   $('spotlist').innerHTML = (NEW ? list.slice(0, 15) : list).map(({ s, b }) => card(s, b.p, 'Best ' + hourLabel(b.t))).join('');
   $('spotnights').innerHTML = NIGHTS.map((nt, i) => `<button data-night="${i}" class="${i === n ? 'on' : ''}">${esc(nt.label)}</button>`).join('');
-  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.' + (NEW && SPOTS.length > 15 ? ' Top 15 of ' + SPOTS.length + '.' : '');
+  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.' + (NEW ? ' Nearer spots win a near tie.' : '') + (NEW && SPOTS.length > 15 ? ' Top 15 of ' + SPOTS.length + '.' : '');
 }
 function openSpot(id) {
   const s = SPOTS.find(x => x.id === id); if (!s) return; S.spot = id;
