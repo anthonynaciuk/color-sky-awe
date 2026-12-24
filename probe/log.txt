@@ -1,0 +1,81 @@
+model_hrdps/continental/2.5km/ ['00/', '06/', '12/']
+   00/ 49 ['000/', '001/'] ['047/', '048/']
+      000/ ['20261224T00Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT000H.grib2']
+       size 193
+      048/ ['20261224T00Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT048H.grib2']
+       size 2759318
+   06/ 49 ['000/', '001/'] ['047/', '048/']
+      000/ ['20261224T06Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT000H.grib2']
+       size 193
+      048/ ['20261224T06Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT048H.grib2']
+       size 2847653
+   12/ 49 ['000/', '001/'] ['047/', '048/']
+      000/ ['20261224T12Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT000H.grib2']
+       size 193
+      048/ ['20261224T12Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT048H.grib2']
+       size 2839424
+model_rdps/10km/ ['00/', '06/', '12/']
+   00/ 85 ['000/', '001/'] ['083/', '084/']
+      000/ ['20261224T00Z_MSC_RDPS_CloudWater_EAtm_RLatLon0.09_PT000H.grib2', '20261224T00Z_MSC_RDPS_TotalCloudCover_Sfc_RLatLon0.09_PT000H.grib2']
+       size 183607
+       size 580629
+      084/ ['20261224T00Z_MSC_RDPS_CloudWater_EAtm_RLatLon0.09_PT084H.grib2', '20261224T00Z_MSC_RDPS_TotalCloudCover_Sfc_RLatLon0.09_PT084H.grib2']
+       size 206343
+       size 696197
+   06/ 85 ['000/', '001/'] ['083/', '084/']
+      000/ ['20261224T06Z_MSC_RDPS_CloudWater_EAtm_RLatLon0.09_PT000H.grib2', '20261224T06Z_MSC_RDPS_TotalCloudCover_Sfc_RLatLon0.09_PT000H.grib2']
+       size 183213
+       size 579598
+      084/ ['20261224T06Z_MSC_RDPS_CloudWater_EAtm_RLatLon0.09_PT084H.grib2', '20261224T06Z_MSC_RDPS_TotalCloudCover_Sfc_RLatLon0.09_PT084H.grib2']
+       size 205695
+       size 683862
+   12/ 85 ['000/', '001/'] ['083/', '084/']
+      000/ ['20261224T12Z_MSC_RDPS_CloudWater_EAtm_RLatLon0.09_PT000H.grib2', '20261224T12Z_MSC_RDPS_TotalCloudCover_Sfc_RLatLon0.09_PT000H.grib2']
+       size 184820
+       size 594746
+      084/ ['20261224T12Z_MSC_RDPS_CloudWater_EAtm_RLatLon0.09_PT084H.grib2', '20261224T12Z_MSC_RDPS_TotalCloudCover_Sfc_RLatLon0.09_PT084H.grib2']
+       size 204745
+       size 671637
+ERR https://dd.weather.gc.ca/today/model_gem_global/15km/grib2/lat_lon/ HTTP Error 404: Not Found
+model_gem_global/15km/grib2/lat_lon/ []
+model_gdps/ ['10km/', '15km/', 'matrices/', 'stat-post-processing/', 'storm-tracks/']
+   10km/ 4 ['00/', '06/'] ['12/', '18/']
+      00/ []
+      18/ []
+   15km/ 2 ['00/', '12/'] ['00/', '12/']
+      00/ []
+      12/ []
+   matrices/ 1 ['land_regions/'] ['land_regions/']
+      land_regions/ []
+      land_regions/ []
+   stat-post-processing/ 2 ['00/', '12/'] ['00/', '12/']
+      00/ []
+      12/ []
+   storm-tracks/ 4 ['00/', '06/'] ['12/', '18/']
+      00/ []
+      18/ []
+model_gdps/15km/ ['00/', '12/']
+   00/ 241 ['000/', '001/'] ['239/', '240/']
+      000/ ['20261224T00Z_MSC_GDPS_CloudWater_EAtm_LatLon0.15_PT000H.grib2', '20261224T00Z_MSC_GDPS_TotalCloudCover_Sfc_LatLon0.15_PT000H.grib2']
+       size 508436
+       size 780424
+      240/ ['20261224T00Z_MSC_GDPS_CloudWater_EAtm_LatLon0.15_PT240H.grib2', '20261224T00Z_MSC_GDPS_TotalCloudCover_Sfc_LatLon0.15_PT240H.grib2']
+       size 523840
+       size 851348
+   12/ 241 ['000/', '001/'] ['239/', '240/']
+      000/ ['20261224T12Z_MSC_GDPS_CloudWater_EAtm_LatLon0.15_PT000H.grib2', '20261224T12Z_MSC_GDPS_TotalCloudCover_Sfc_LatLon0.15_PT000H.grib2']
+       size 510752
+       size 784070
+      240/ ['20261224T12Z_MSC_GDPS_CloudWater_EAtm_LatLon0.15_PT240H.grib2', '20261224T12Z_MSC_GDPS_TotalCloudCover_Sfc_LatLon0.15_PT240H.grib2']
+       size 526524
+       size 859441
+revelstoke VIIRS_Black_Marble 886942 821
+revelstoke VIIRS_CityLights_2012 805874 821
+ERR osm revelstoke roads https://overpass-api.de/api/interpreter HTTP Error 502: Bad Gateway
+ERR osm revelstoke roads https://overpass.kumi.systems/api/interpreter HTTP Error 504: Gateway Timeout
+ERR osm revelstoke roads https://overpass-api.de/api/interpreter HTTP Error 502: Bad Gateway
+revelstoke pois 86322 365 https://overpass-api.de/api/interpreter
+edmonton VIIRS_Black_Marble 1356040 1063
+edmonton VIIRS_CityLights_2012 1873218 1063
+edmonton roads 19139593 24642 https://overpass-api.de/api/interpreter
+edmonton pois 1257821 6165 https://overpass-api.de/api/interpreter
