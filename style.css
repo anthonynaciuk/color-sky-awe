@@ -150,3 +150,4 @@ a{color:var(--acc)}
 .region select option{color:#e6eaee;background:#0d1013}
 .region:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 #hourlabel em{font-style:normal;font-weight:400;color:#d9a441}
+#sheetbody .muted+.muted{margin-top:6px}#sheetbody .muted+.muted+.big{margin-top:10px}
