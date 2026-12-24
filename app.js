@@ -18,6 +18,12 @@ const dayLabel = ms => F_DAY.format(ms).replace(',', '');
 
 // ---------- test overrides: ?sim=clear or ?sim=cloudy, ?kp=6 ----------
 const Q = new URLSearchParams(location.search), SIM = Q.get('sim'), KPO = Q.has('kp') ? +Q.get('kp') : null;
+const CLO = Q.has('cloud') ? +Q.get('cloud') : SIM === 'clear' ? 5 : SIM === 'cloudy' ? 85 : null, MOO = Q.get('moon');   // ?cloud=30, ?moon=full|dark
+if (MOO === 'full' || MOO === 'dark') {
+  const ill = Moon.illumination, alt = Moon.altitude;
+  Moon.illumination = d => MOO === 'full' ? { fraction: 1, phase: 0.5 } : ill(d);
+  Moon.altitude = (d, la, lo) => MOO === 'full' ? Math.max(35, alt(d, la, lo)) : -10;
+}
 
 // ---------- state ----------
 let S = { tab: 'map', slot: 0, spot: null };
@@ -39,7 +45,7 @@ function framesFromPng(img) {
 const cloudCache = new Map();
 function cloudAt(ms) {                      // cloud % grid at a time, linear between forecast frames
   if (cloudCache.has(ms)) return cloudCache.get(ms);
-  if (SIM === 'clear' || SIM === 'cloudy') { const o = new Float32Array(GW * GH).fill(SIM === 'clear' ? 5 : 85); cloudCache.set(ms, o); return o; }
+  if (CLO !== null) { const o = new Float32Array(GW * GH).fill(CLO); cloudCache.set(ms, o); return o; }
   const i = FRAMES.findIndex(f => f.t >= ms);
   let a, b, w = 0;
   if (i === 0) a = b = FRAMES[0];
@@ -101,7 +107,11 @@ function outlook(p, goal = 'see') {
   const kpf = goal === 'photo' ? [0.1,0.18,0.3,0.5,0.68,0.85,0.95,1,1,1][k] : [0.2,0.3,0.45,0.65,0.8,0.92,1,1,1,1][k];
   const v = goal === 'photo' ? kpf * (p.score / 100) * (1 - 0.45 * p.moonBright)
     : kpf * Math.max(0, 1 - p.cloud / 100) * (0.5 + 0.5 * p.dark) * (1 - 0.2 * p.moonBright);   // clouds and weak aurora decide; light and moon only soften
-  const i = v < 0.12 ? 0 : v < 0.3 ? 1 : v < 0.5 ? 2 : v < 0.72 ? 3 : 4;
+  let i = v < 0.12 ? 0 : v < 0.3 ? 1 : v < 0.5 ? 2 : v < 0.72 ? 3 : 4;
+  if (goal !== 'photo') {                   // Exceptional needs strong aurora: Kp 4 and below top out at Good,
+    const perfect = p.cloud <= 15 && p.dark >= 0.9 && p.moonBright < 0.25;   // Kp 5-6 need a perfect night, Kp 7+ as scored
+    if (k <= 4 || (k <= 6 && !perfect)) i = Math.min(i, 3);
+  }
   return { i, word: STEPS[i], advice: ADVICE[goal][i] };
 }
 const KPC = ['kp-low', 'kp-mid', 'kp-storm', 'kp-big', 'kp-huge'];
