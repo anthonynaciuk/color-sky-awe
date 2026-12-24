@@ -511,7 +511,7 @@ function renderTop() {
   const tip = notes.join(' and ') + ', so head somewhere darker.';
   let pr, cls;
   if (nightAt(ms) < 0.6) { pr = '<b>Main problem: not dark yet.</b> Aurora shows once twilight is gone.'; cls = 'bad'; if (+F_H23.format(ms) < 12) pr = '<b>Main problem: getting light.</b> Morning twilight hides aurora.'; }
-  else if (cmin >= 60) { pr = `<b>Main problem: clouds.</b> Every spot is ${round5(cmin)}% cloud or more.`; cls = 'bad'; }
+  else if (cmin >= 60) { pr = `<b>Main problem: clouds.</b> Every spot${AREA ? ' near ' + esc(AREA.town) : ''} is ${round5(cmin)}% cloud or more.`; cls = 'bad'; }
   else if (NEW && Math.round(kph) < GOOD) { pr = `<b>Main problem: aurora too weak here</b> (Kp ${Math.round(kph)}). ${esc(RG.town)} needs about Kp ${GOOD}.`; cls = 'bad'; }
   else if (!NEW && Math.round(kph) < top.p.good) { pr = Math.round(kph) <= 2 ? `<b>Main problem: quiet aurora</b> (Kp ${Math.round(kph)}). ${top.p.good < 4 ? esc(AREA.town) + ' needs Kp ' + top.p.good + '.' : "Clear sky alone won't show much."}` : `<b>Main problem: aurora a bit weak</b> (Kp ${Math.round(kph)}). Good starts at Kp ${top.p.good} here.`; cls = 'bad'; }
   else if (cmin >= CLEAR) { pr = `<b>Some cloud.</b> Clearest: ${esc(clearest.s.name.split(',')[0])}, ${Math.round(clearest.p.cloud)}%. ${notes.length > 1 ? notes[0] + ' too.' : ''}`; cls = 'ok'; }
