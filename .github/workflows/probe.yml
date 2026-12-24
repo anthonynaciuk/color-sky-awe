@@ -1,0 +1,21 @@
+name: Region data probe (temporary)
+on:
+  push:
+    branches: [build-regions]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[probe-out]')"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.12'}
+      - run: pip install numpy scipy pygrib pillow
+      - run: python probe/probe.py 2>&1 | tee probe/log.txt
+        continue-on-error: true
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe && git commit -m "[probe-out]" && git push
