@@ -158,24 +158,28 @@ let brightPath = null, brightTags = [];     // orange dashes around the brightes
 function buildBright() {
   const f = 3, w = GW * f, hh = GH * f, T = 0.2, sx = MW / w, sy = MH / hh, q = new Float32Array(w * hh);
   for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) q[j * w + i] = sample(DARK, (i + 0.5) / w, (j + 0.5) / hh) / 250;
-  brightPath = new Path2D(); const pts = [];
-  const lerp = (a, b) => (T - a) / (b - a);
+  const segs = [], lerp = (a, b) => (T - a) / (b - a);
   for (let j = 0; j < hh - 1; j++) for (let i = 0; i < w - 1; i++) {
     const a = q[j*w+i], b = q[j*w+i+1], c = q[(j+1)*w+i+1], d = q[(j+1)*w+i];
     const e = []; if ((a < T) !== (b < T)) e.push([i + lerp(a, b), j]); if ((b < T) !== (c < T)) e.push([i + 1, j + lerp(b, c)]);
     if ((d < T) !== (c < T)) e.push([i + lerp(d, c), j + 1]); if ((a < T) !== (d < T)) e.push([i, j + lerp(a, d)]);
-    for (let m = 0; m + 1 < e.length; m += 2) {
-      const x0 = (e[m][0] + .5) * sx, y0 = (e[m][1] + .5) * sy, x1 = (e[m+1][0] + .5) * sx, y1 = (e[m+1][1] + .5) * sy;
-      brightPath.moveTo(x0, y0); brightPath.lineTo(x1, y1); pts.push([x0, y0]);
-    }
+    for (let m = 0; m + 1 < e.length; m += 2) segs.push([e[m], e[m + 1]]);
   }
-  // one "Too bright" tag per city area, on the top of its line
-  brightTags = [[61.2, -149.85], [61.59, -149.3]].map(([la, lo]) => {
-    const [cx, cy] = toMap(la, lo), near = pts.filter(([x, y]) => Math.hypot(x - cx, y - cy) < 70);
-    if (!near.length) return null;
-    const by = f => near.reduce((a, b) => (f(b) < f(a) ? b : a));
-    return [by(p => p[1]), by(p => -p[1]), by(p => -p[0]), by(p => p[0])];   // top, bottom, right, left points of its line
-  }).filter(Boolean);
+  // join the short pieces into whole loops, so the dash pattern runs along the line instead of restarting
+  const key = p => p[0].toFixed(3) + ',' + p[1].toFixed(3), adj = new Map(), used = new Uint8Array(segs.length);
+  segs.forEach((sg, i) => sg.forEach(p => { const k = key(p); if (!adj.has(k)) adj.set(k, []); adj.get(k).push(i); }));
+  brightPath = new Path2D(); brightTags = [];
+  for (let i = 0; i < segs.length; i++) {
+    if (used[i]) continue; used[i] = 1;
+    const L = [segs[i][0], segs[i][1]]; let cur = segs[i][1];
+    for (;;) { const n = (adj.get(key(cur)) || []).find(x => !used[x]); if (n === undefined) break; used[n] = 1; const sg = segs[n]; cur = key(sg[0]) === key(cur) ? sg[1] : sg[0]; L.push(cur); }
+    const P = L.map(([x, y]) => [(x + .5) * sx, (y + .5) * sy]);
+    let per = 0; for (let k = 1; k < P.length; k++) per += Math.hypot(P[k][0] - P[k-1][0], P[k][1] - P[k-1][1]);
+    if (per < 60) continue;                 // skip specks smaller than about 10 km around
+    P.forEach(([x, y], k) => k ? brightPath.lineTo(x, y) : brightPath.moveTo(x, y)); brightPath.closePath();
+    const by = g => P.reduce((a, b) => (g(b) < g(a) ? b : a));
+    brightTags.push([[by(p => p[1]), 0, -15], [by(p => -p[1]), 0, 15], [by(p => -p[0]), 36, 0], [by(p => p[0]), -36, 0]]);   // just outside its top, bottom, right, left
+  }
 }
 let roadPath = null;                        // roads in map pixels, built once
 function buildRoads() { roadPath = new Path2D(); for (const r of ROADS) r.forEach(([la, lo], i) => { const [x, y] = toMap(la, lo); i ? roadPath.lineTo(x, y) : roadPath.moveTo(x, y); }); }
@@ -256,7 +260,7 @@ function draw() {
   const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon) })).sort((a, b) => b.p.score - a.p.score);
   const shown = [];
-  const tagBoxes = brightTags.map(cands => cands.flatMap(([x, y]) => [[0, 0], [0, -18], [0, 18], [-34, 0], [34, 0]].map(([dx, dy]) => { const sx = x * view.s + view.tx + dx, sy = y * view.s + view.ty + dy; return { x: sx - 30, y: sy - 8, w: 60, h: 16, sx, sy }; }))
+  const tagBoxes = brightTags.map(cands => cands.flatMap(([[x, y], dx, dy]) => [1, 2].map(k => { const sx = x * view.s + view.tx + dx * k, sy = y * view.s + view.ty + dy * k; return { x: sx - 30, y: sy - 8, w: 60, h: 16, sx, sy }; }))
     .filter(b => b.x > 0 && b.y > 0 && b.x + b.w < cw && b.y + b.h < ch));
   for (const { s, p } of ranked) {                                    // badges first: they never move
     const [x, y] = toMap(s.lat, s.lon), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
