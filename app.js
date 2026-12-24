@@ -171,9 +171,10 @@ function buildBright() {
   }
   // one "Too bright" tag per city area, on the top of its line
   brightTags = [[61.2, -149.85], [61.59, -149.3]].map(([la, lo]) => {
-    const [cx, cy] = toMap(la, lo); let best = null;
-    for (const [x, y] of pts) if (Math.hypot(x - cx, y - cy) < 70 && (!best || y < best[1])) best = [x, y];
-    return best;
+    const [cx, cy] = toMap(la, lo), near = pts.filter(([x, y]) => Math.hypot(x - cx, y - cy) < 70);
+    if (!near.length) return null;
+    const by = f => near.reduce((a, b) => (f(b) < f(a) ? b : a));
+    return [by(p => p[1]), by(p => -p[1]), by(p => -p[0]), by(p => p[0])];   // top, bottom, right, left points of its line
   }).filter(Boolean);
 }
 let roadPath = null;                        // roads in map pixels, built once
@@ -255,8 +256,8 @@ function draw() {
   const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon) })).sort((a, b) => b.p.score - a.p.score);
   const shown = [];
-  const tagBoxes = brightTags.map(([x, y]) => { const sx = x * view.s + view.tx, sy = y * view.s + view.ty; return { x: sx - 30, y: sy - 8, w: 60, h: 16, sx, sy }; })
-    .filter(b => b.x > 0 && b.y > 0 && b.x + b.w < cw && b.y + b.h < ch);
+  const tagBoxes = brightTags.map(cands => cands.map(([x, y]) => { const sx = x * view.s + view.tx, sy = y * view.s + view.ty; return { x: sx - 30, y: sy - 8, w: 60, h: 16, sx, sy }; })
+    .filter(b => b.x > 0 && b.y > 0 && b.x + b.w < cw && b.y + b.h < ch));
   for (const { s, p } of ranked) {                                    // badges first: they never move
     const [x, y] = toMap(s.lat, s.lon), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
     if (sx < -20 || sy < -20 || sx > cw + 20 || sy > ch + 20) continue;
@@ -277,8 +278,8 @@ function draw() {
     ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.fillText(label, sx, sy + 0.5);
     ctx.globalAlpha = 1; pins.push({ s, x: sx, y: sy });
   }
-  for (const b of tagBoxes) {
-    if (!free(b)) continue; boxes.push(b);
+  for (const cands of tagBoxes) {
+    const b = cands.find(free); if (!b) continue; boxes.push(b);
     ctx.fillStyle = 'rgba(8,10,12,0.9)'; ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 1; roundRect(b.x, b.y, b.w, b.h, 4); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffb07a'; ctx.textAlign = 'center'; ctx.font = '500 10px Inter, system-ui, sans-serif'; ctx.fillText('Too bright', b.sx, b.sy + 0.5);
   }
