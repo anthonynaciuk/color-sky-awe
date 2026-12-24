@@ -93,16 +93,18 @@ function buildTimeline() {
 const KPR = (window.KP.rows || []).map(r => ({ t: Date.parse(r[0] + ':00Z'), kp: r[1], type: r[2] })).sort((a, b) => a.t - b.t);
 function kpRow(ms) { let v = null; for (const r of KPR) { if (r.t <= ms) v = r; else break; } return v || KPR[0] || { kp: 0, type: 'o' }; }
 const kpAt = ms => KPO ?? kpRow(ms).kp;
+// 0 in daylight and bright twilight (sun above -6 degrees), 1 once it is properly dark (below -12)
+const nightAt = ms => NEW ? Math.max(0, Math.min(1, (-Moon.sunAltitude(new Date(ms), RG.center[0], RG.center[1]) - 6) / 6)) : 1;
 const NORTH = 1000 / Math.cos(RG.center[0] * Math.PI / 180) / (Y1 - Y0);   // one km north, as a share of the map height
 function pointAt(ms, lat, lon, s) {
   const [fx, fy] = merc(lat, lon), cg = cloudAt(ms), view = s && s.view !== undefined ? s.view : 1;
   // computed regions: the aurora sits to the north, so clouds 8 and 16 km north count too
   const cloud = NEW ? 0.5 * sample(cg, fx, fy) + 0.3 * sample(cg, fx, fy - 8 * NORTH) + 0.2 * sample(cg, fx, fy - 16 * NORTH) : sample(cg, fx, fy);
-  const dark = s && s.dark !== undefined ? s.dark : sample(DARK, fx, fy) / 250;
+  const dark = (s && s.dark !== undefined ? s.dark : sample(DARK, fx, fy) / 250) * nightAt(ms);
   const clear = Math.max(0, 1 - cloud / 100), kp = kpAt(ms);
   const alt = Moon.altitude(new Date(ms), lat, lon), ill = Moon.illumination(new Date(ms)).fraction;
   const moonBright = alt > 0 ? ill * Math.min(1, Math.sin(alt * Math.PI / 180) * 2.5) : 0;
-  return { cloud, dark, view, score: Math.round(100 * clear * dark * view), kp, moonAlt: alt, moonIll: ill, moonBright };
+  return { ms, cloud, dark, view, score: Math.round(100 * clear * dark * view), kp, moonAlt: alt, moonIll: ill, moonBright };
 }
 const STEPS = ["Won't see it", 'Long shot', 'Fair', 'Good', 'Exceptional'];
 const ADVICE = {
@@ -160,8 +162,8 @@ const distWords = s => NEW ? `${Math.round(milesFrom(RG.center[0], RG.center[1],
 const isRough = ms => !!G.roughFrom && ms > Date.parse(G.roughFrom);   // nights that only the coarser model covers
 const nightSlots = n => SL.slice(NIGHTS[n].first, NIGHTS[n].last + 1);
 function bestSlot(n, s) {
-  let best = null;
-  for (const sl of nightSlots(n)) { const p = pointAt(sl.t, s.lat, s.lon, s); if (!best || p.score > best.p.score) best = { t: sl.t, p }; }
+  let best = null;                          // computed regions: the hour with the best rating (aurora counts too), then the best score
+  for (const sl of nightSlots(n)) { const p = pointAt(sl.t, s.lat, s.lon, s), i = NEW ? outlook(p).i : 0; if (!best || i > best.i || i === best.i && p.score > best.p.score) best = { t: sl.t, p, i }; }
   return best;
 }
 function nightKp(n) { let m = 0; for (const sl of nightSlots(n)) m = Math.max(m, kpAt(sl.t)); return m; }
@@ -434,7 +436,8 @@ function renderTop() {
   notes.push('city lights');
   const tip = notes.join(' and ') + ', so head somewhere darker.';
   let pr, cls;
-  if (cmin >= 60) { pr = `<b>Main problem: clouds.</b> Every spot is ${round5(cmin)}% cloud or more.`; cls = 'bad'; }
+  if (nightAt(ms) < 0.6) { pr = '<b>Main problem: not dark yet.</b> Aurora shows once twilight is gone.'; cls = 'bad'; if (+F_H23.format(ms) < 12) pr = '<b>Main problem: getting light.</b> Morning twilight hides aurora.'; }
+  else if (cmin >= 60) { pr = `<b>Main problem: clouds.</b> Every spot is ${round5(cmin)}% cloud or more.`; cls = 'bad'; }
   else if (NEW && Math.round(kph) < GOOD) { pr = `<b>Main problem: aurora too weak here</b> (Kp ${Math.round(kph)}). ${esc(RG.town)} needs about Kp ${GOOD}.`; cls = 'bad'; }
   else if (Math.round(kph) <= 2) { pr = `<b>Main problem: quiet aurora</b> (Kp ${Math.round(kph)}). Clear sky alone won't show much.`; cls = 'bad'; }
   else if (cmin >= CLEAR) { pr = `<b>Some cloud.</b> Clearest: ${esc(clearest.s.name.split(',')[0])}, ${Math.round(clearest.p.cloud)}%. ${notes.length > 1 ? notes[0] + ' too.' : ''}`; cls = 'ok'; }
@@ -445,15 +448,15 @@ function card(s, p, when) {
   const o = outlook(p), faint = p.score < 40 ? ' faint' : '';
   return `<button class="card ${kpClass(p.kp)}${faint}" data-spot="${esc(s.id)}">
     <span class="score">${p.score}</span>
-    <span class="txt"><b>${esc(s.name)}</b><small>${esc(when)} · ${Math.round(p.cloud)}% cloud · ${esc(glowWord(p.dark))}${NEW ? ' · ' + esc(viewWord(s.hz)) : ''} · ${esc(distWords(s))}</small></span>
+    <span class="txt"><b>${esc(s.name)}</b><small>${esc(when)} · ${Math.round(p.cloud)}% cloud · ${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))}${NEW ? ' · ' + esc(viewWord(s.hz)) : ''} · ${esc(distWords(s))}</small></span>
     <span class="word">${esc(o.word)}</span></button>`;
 }
 function renderSpots() {
   const n = SL[S.slot].n;
-  const list = SPOTS.map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => worth(b.s, b.b.p) - worth(a.s, a.b.p));
+  const list = SPOTS.map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => b.b.i - a.b.i || worth(b.s, b.b.p) - worth(a.s, a.b.p));
   $('spotlist').innerHTML = (NEW ? list.slice(0, 15) : list).map(({ s, b }) => card(s, b.p, 'Best ' + hourLabel(b.t))).join('');
   $('spotnights').innerHTML = NIGHTS.map((nt, i) => `<button data-night="${i}" class="${i === n ? 'on' : ''}">${esc(nt.label)}</button>`).join('');
-  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.' + (NEW ? ' Nearer spots win a near tie.' : '') + (NEW && SPOTS.length > 15 ? ' Top 15 of ' + SPOTS.length + '.' : '');
+  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.' + (NEW ? ' Best rating first; nearer spots win a near tie.' : '') + (NEW && SPOTS.length > 15 ? ' Top 15 of ' + SPOTS.length + '.' : '');
 }
 function openSpot(id) {
   const s = SPOTS.find(x => x.id === id); if (!s) return; S.spot = id;
@@ -465,7 +468,7 @@ function openSpot(id) {
     <div class="big ${kpClass(p.kp)}${p.score < 40 ? ' faint' : ''}"><span class="score">${p.score}</span><span><b>${esc(og.word)} at ${esc(hourLabel(sl.t))}</b><small>${esc(og.advice)}</small></span></div>
     <div class="bars" style="grid-template-columns:repeat(${pts.length},minmax(0,1fr))">${pts.map((q, i) => `<button class="bar ${kpClass(q.kp)} ${slots[i].t === sl.t ? 'sel' : ''}" data-slot="${NIGHTS[sl.n].first + i}" aria-label="${hourLabel(slots[i].t)} score ${q.score}">
       <i style="height:${Math.max(4, q.score)}%"></i><em>${q.score}</em><small>${hourLabel(slots[i].t).replace(/ (AM|PM)/, '')}</small></button>`).join('')}</div>
-    <dl><dt>Clouds</dt><dd>${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : 'NWS forecast'})</dd><dt>Sky glow</dt><dd>${esc(glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${NEW ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
+    <dl><dt>Clouds</dt><dd>${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : 'NWS forecast'})</dd><dt>Sky glow</dt><dd>${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${NEW ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
     <dt>Moon</dt><dd>${moon}</dd><dt>Kp</dt><dd>${p.kp.toFixed(1)} ${kpWord(p.kp)}, ${NEW ? `Good needs about Kp ${GOOD} here` : 'same across the region'}</dd>
     <dt>For photos</dt><dd>${esc(op.word)}. ${esc(op.advice)}</dd></dl>
     <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Directions in Google Maps</a>`;

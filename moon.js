@@ -29,5 +29,10 @@ window.Moon = (() => {
     const ang = Math.atan2(Math.cos(s.dec) * Math.sin(s.ra - m.ra), Math.sin(s.dec) * Math.cos(m.dec) - Math.cos(s.dec) * Math.sin(m.dec) * Math.cos(s.ra - m.ra));
     return { fraction: (1 + Math.cos(inc)) / 2, phase: 0.5 + 0.5 * inc * (ang < 0 ? -1 : 1) / PI };
   }
-  return { altitude, illumination };
+  // sun altitude in degrees, for twilight
+  function sunAltitude(date, lat, lon) {
+    const d = toDays(date), c = sunCoords(d), phi = rad * lat, H = sidereal(d, rad * -lon) - c.ra;
+    return Math.asin(Math.sin(phi) * Math.sin(c.dec) + Math.cos(phi) * Math.cos(c.dec) * Math.cos(H)) / rad;
+  }
+  return { altitude, illumination, sunAltitude };
 })();
