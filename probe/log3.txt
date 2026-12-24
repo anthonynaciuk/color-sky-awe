@@ -1,45 +1,8 @@
-reference (Anchorage) 2.759827791147531 px km 0.24478446024819173
-revelstoke town glow 0.1453 dark 0.33; map dark min 0.34 median 1.00
-  10 km N/S/E/W dark [1.0, 1.0, 1.0, 1.0]
-  20 km N/S/E/W dark [1.0, 1.0, 1.0, 1.0]
-  30 km N/S/E/W dark [1.0, 1.0, 1.0, 1.0]
-  45 km N/S/E/W dark [1.0, 1.0, 1.0, 1.0]
-edmonton town glow 1.2410 dark 0.00; map dark min 0.00 median 1.00
-  10 km N/S/E/W dark [0.0, 0.0, 0.0, 0.0]
-  20 km N/S/E/W dark [0.36, 0.05, 0.26, 0.01]
-  30 km N/S/E/W dark [0.59, 0.2, 0.6, 0.09]
-  45 km N/S/E/W dark [0.87, 0.73, 0.87, 0.77]
 Canada clouds: nothing to reuse (HTTP Error 404: Not Found)
-missing 2026-12-28 01:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 02:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 04:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 05:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 10:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 11:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 13:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 14:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 02:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 01:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 23:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 07:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 08:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 05:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 07:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 08:00:00 <urlopen error timed out>
-missing 2026-12-29 04:00:00 HTTP Error 404: Not Found
-missing 2026-12-28 22:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 10:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 23:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 13:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 14:00:00 HTTP Error 404: Not Found
-missing 2026-12-30 02:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 11:00:00 HTTP Error 404: Not Found
-missing 2026-12-30 01:00:00 HTTP Error 404: Not Found
-missing 2026-12-29 22:00:00 HTTP Error 404: Not Found
-Canada clouds: HRDPS 2412Z RDPS 2412Z GDPS 2412Z, 70 of 96 hours, 119 MB
-Canada cloud refresh failed: RuntimeError('too many missing hours')
-and the live copy could not be read, keeping the committed files: <HTTPError 404: 'Not Found'>
+Canada clouds: HRDPS 2412Z RDPS 2412Z GDPS 2412Z, 74 of 74 hours, 123 MB
+  revelstoke 74 frames, 217169 bytes; mean cover {'HRDPS 24': 93, 'HRDPS 25': 90, 'HRDPS 26': 82, 'RDPS 26': 41, 'RDPS 27': 69, 'RDPS 28': 11, 'GDPS 28': 29, 'GDPS 29': 55, 'GDPS 30': 66}
+  edmonton 74 frames, 149437 bytes; mean cover {'HRDPS 24': 35, 'HRDPS 25': 14, 'HRDPS 26': 8, 'RDPS 26': 12, 'RDPS 27': 51, 'RDPS 28': 49, 'GDPS 28': 1, 'GDPS 29': 8, 'GDPS 30': 17}
 
-real	2m55.197s
-user	0m1.133s
-sys	0m0.331s
+real	0m47.575s
+user	0m33.042s
+sys	0m0.436s
