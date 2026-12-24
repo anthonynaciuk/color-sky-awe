@@ -83,6 +83,9 @@ for k, r in load(root).items():
             elif kind == 'Rest area': nm = 'Rest area on ' + rn
             else: continue
         if SKIP.search(nm): continue
+        if ' - ' in nm: nm = re.sub(r' Site$', '', nm.split(' - ')[-1])
+        nm = re.sub(r' (Recreation Site|Campground)$', '', nm) if re.search('Launch|Lake|Creek|Falls', nm) else nm
+        if kind == 'Boat launch' and 'launch' not in nm.lower(): nm += ' boat launch'
         near = min(PL, key=lambda q: float(dist_km(e['la'], e['lo'], q[1], q[2])) + (12 if q[3] == 'hamlet' else 0))[0]
         nm = nm[0].upper() + nm[1:]
         if near not in nm: nm += ', near ' + near

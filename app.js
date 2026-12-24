@@ -165,6 +165,8 @@ function bestSlot(n, s) {
   return best;
 }
 function nightKp(n) { let m = 0; for (const sl of nightSlots(n)) m = Math.max(m, kpAt(sl.t)); return m; }
+// highest score first. Computed regions: nearer wins a near tie (one point per 10 km)
+const worth = (s, p) => p.score - (NEW ? milesFrom(RG.center[0], RG.center[1], s.lat, s.lon) * 1.609344 / 10 : 0);
 function kpWords(kp) {
   if (NEW) {
     const d = Math.round(kp) - GOOD, T = RG.town;
@@ -298,7 +300,7 @@ function draw() {
   pins = []; let pulsing = false;
   const boxes = [{ x: cw - 56, y: 0, w: 56, h: 100 }];             // zoom buttons
   const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
-  const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => b.p.score - a.p.score);
+  const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
   const shown = [];
   const tagBoxes = brightTags.map(cands => cands.flatMap(([[x, y], dx, dy]) => [1, 2].map(k => { const sx = x * view.s + view.tx + dx * k, sy = y * view.s + view.ty + dy * k; return { x: sx - 30, y: sy - 8, w: 60, h: 16, sx, sy }; }))
     .filter(b => b.x > 0 && b.y > 0 && b.x + b.w < cw && b.y + b.h < ch));
@@ -412,9 +414,9 @@ function renderTop() {
   $('moonchip').className = 'chip moon m' + mv[2];
   $('moonchip').title = Math.round(ill.fraction * 100) + '% lit, ' + (alt > 0 ? Math.round(alt) + '° up' : 'below the horizon') + ' at ' + hourLabel(ms);
   $('moonchip').innerHTML = moonIcon(ill.fraction, ill.phase, alt > 0, mb) + `<span>${mv[0]}</span><em>${mv[1]}</em>`;
-  $('hourlabel').innerHTML = esc(hourLabel(ms) + ' · ' + nt.full) + (isRough(ms) ? ' <em>rough clouds</em>' : '');
+  $('hourlabel').innerHTML = esc(hourLabel(ms) + ' · ' + nt.full) + (NEW && Date.now() - Date.parse(G.cloudsIssued) > 30 * H_MS ? ' <em>old cloud data</em>' : isRough(ms) ? ' <em>rough clouds</em>' : '');
   document.querySelectorAll('[data-night]').forEach(b => b.classList.toggle('on', +b.dataset.night === sl.n));
-  const ranked = SPOTS.filter(s => s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => b.p.score - a.p.score);
+  const ranked = SPOTS.filter(s => s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
   const top = ranked[0], o = outlook(top.p);
   $('outlook').innerHTML = `<div class="steps">${STEPS.map((w, i) => `<span class="${i === o.i ? 'on s' + i : ''}">${esc(w)}</span>`).join('')}</div>
     <p><b>${esc(o.word)}.</b> ${esc(o.advice)} Best: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
@@ -447,10 +449,10 @@ function card(s, p, when) {
 }
 function renderSpots() {
   const n = SL[S.slot].n;
-  const list = SPOTS.map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => b.b.p.score - a.b.p.score);
+  const list = SPOTS.map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => worth(b.s, b.b.p) - worth(a.s, a.b.p));
   $('spotlist').innerHTML = (NEW ? list.slice(0, 15) : list).map(({ s, b }) => card(s, b.p, 'Best ' + hourLabel(b.t))).join('');
   $('spotnights').innerHTML = NIGHTS.map((nt, i) => `<button data-night="${i}" class="${i === n ? 'on' : ''}">${esc(nt.label)}</button>`).join('');
-  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.' + (NEW ? ' Top 15 of ' + SPOTS.length + '.' : '');
+  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.' + (NEW && SPOTS.length > 15 ? ' Top 15 of ' + SPOTS.length + '.' : '');
 }
 function openSpot(id) {
   const s = SPOTS.find(x => x.id === id); if (!s) return; S.spot = id;
