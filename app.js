@@ -256,7 +256,7 @@ function draw() {
   const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon) })).sort((a, b) => b.p.score - a.p.score);
   const shown = [];
-  const tagBoxes = brightTags.map(cands => cands.map(([x, y]) => { const sx = x * view.s + view.tx, sy = y * view.s + view.ty; return { x: sx - 30, y: sy - 8, w: 60, h: 16, sx, sy }; })
+  const tagBoxes = brightTags.map(cands => cands.flatMap(([x, y]) => [[0, 0], [0, -18], [0, 18], [-34, 0], [34, 0]].map(([dx, dy]) => { const sx = x * view.s + view.tx + dx, sy = y * view.s + view.ty + dy; return { x: sx - 30, y: sy - 8, w: 60, h: 16, sx, sy }; }))
     .filter(b => b.x > 0 && b.y > 0 && b.x + b.w < cw && b.y + b.h < ch));
   for (const { s, p } of ranked) {                                    // badges first: they never move
     const [x, y] = toMap(s.lat, s.lon), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
