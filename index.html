@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aurora viewing pilot</title>
-<meta name="claude:search" content="A working pilot of an aurora viewing app for Southcentral Alaska. It shows a dark map with forecast cloud hatching, night-light glow and clear, dark pockets near the road system, an hourly time slider across several nights, and 0 to 100 viewing scores for spots, colored by geomagnetic Kp. Similar to an aurora forecast or night-sky planner app.">
+<meta name="claude:search" content="A working pilot of an aurora viewing app for Southcentral Alaska, Revelstoke BC and Edmonton AB. It shows a dark map with forecast cloud hatching, night-light glow and clear, dark pockets near the road system, an hourly time slider across several nights, and 0 to 100 viewing scores for spots, colored by geomagnetic Kp. Similar to an aurora forecast or night-sky planner app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=dev">
@@ -13,7 +13,7 @@
 <div class="app">
   <header>
     <div class="top">
-      <h1>Aurora pilot<small>Southcentral Alaska</small></h1>
+      <h1>Aurora pilot<small class="region"><span id="regionname">Southcentral Alaska</span><i aria-hidden="true"></i><select id="region" aria-label="Region"></select></small></h1>
       <div class="cards"><span class="chip" id="kpchip">Kp</span><span class="chip moon" id="moonchip">Moon</span><span class="chip moon" id="cloudchip">Clouds</span></div>
       <button id="help" class="help" aria-label="How to use this app">?</button>
     </div>
@@ -41,19 +41,19 @@
       <div class="panel">
         <h2>Spots</h2><div class="seg" id="spotnights" role="group" aria-label="Night"></div><p id="spotsub"></p>
         <div id="spotlist" style="display:grid;gap:6px"></div>
-        <p>Score is 0 to 100: clear sky times darkness. A perfectly clear night past the road at Hatcher Pass scores 100. Color shows Kp, the same everywhere: dull green 1 to 2, green 3 to 4, pink 5, purple 6, deep purple 7 and up (6 and up pulse). Faded cards score under 40. Hatching marks clouds, thicker for more. A blue outline marks clear (under 25% cloud) and dark sky.</p>
+        <p id="scorenote">Score is 0 to 100: clear sky times darkness. A perfectly clear night past the road at Hatcher Pass scores 100. Color shows Kp, the same everywhere: dull green 1 to 2, green 3 to 4, pink 5, purple 6, deep purple 7 and up (6 and up pulse). Faded cards score under 40. Hatching marks clouds, thicker for more. A blue outline marks clear (under 25% cloud) and dark sky.</p>
       </div>
     </section>
 
     <section class="view" id="v-space" hidden>
       <div class="panel">
         <h2>Space weather</h2>
-        <p>Aurora is 100 to 300 km up, so its strength is about the same from Seward to Talkeetna. What changes your view is clouds, light and the moon.</p>
+        <p id="spacenote">Aurora is 100 to 300 km up, so its strength is about the same from Seward to Talkeetna. What changes your view is clouds, light and the moon.</p>
         <div id="spacetext" style="display:grid;gap:6px"></div>
-        <h3>Kp by 3-hour block, Alaska time</h3>
+        <h3 id="kphead">Kp by 3-hour block, Alaska time</h3>
         <div id="kpbars"></div>
         <p id="kpsrc"></p>
-        <p class="credits">Data: <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA SWPC</a>, <a href="https://digital.weather.gov/" target="_blank" rel="noopener">NWS forecast grids</a>, <a href="https://earthdata.nasa.gov/" target="_blank" rel="noopener">NASA VIIRS night lights (2012)</a>, <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>. Moon math from <a href="https://github.com/mourner/suncalc" target="_blank" rel="noopener">SunCalc</a> (BSD). Not a safety tool: check roads and the official forecast before you drive.</p>
+        <p class="credits" id="credits">Data: <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA SWPC</a>, <a href="https://digital.weather.gov/" target="_blank" rel="noopener">NWS forecast grids</a>, <a href="https://earthdata.nasa.gov/" target="_blank" rel="noopener">NASA VIIRS night lights (2012)</a>, <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>. Moon math from <a href="https://github.com/mourner/suncalc" target="_blank" rel="noopener">SunCalc</a> (BSD). Not a safety tool: check roads and the official forecast before you drive.</p>
       </div>
     </section>
 
@@ -63,11 +63,7 @@
   </nav>
 </div>
 <div id="sheet" hidden><div class="sheetin"><button id="sheetclose">Close</button><div id="sheetbody"></div></div></div>
-<script src="data/grids.js"></script>
-<script src="data/kp.js"></script>
-<script src="data/places.js"></script>
-<script src="moon.js?v=dev"></script>
-<script src="tour.js?v=dev"></script>
-<script src="app.js?v=dev"></script>
+<script src="data/regions.js?v=dev"></script>
+<script src="boot.js?v=dev"></script>
 </body>
 </html>

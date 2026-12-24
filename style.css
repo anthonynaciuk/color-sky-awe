@@ -142,3 +142,11 @@ a{color:var(--acc)}
 @keyframes glow3{0%,100%{text-shadow:0 0 3px rgba(61,220,132,.5);box-shadow:0 0 4px rgba(61,220,132,.25)}50%{text-shadow:0 0 9px rgba(61,220,132,.95);box-shadow:0 0 12px rgba(61,220,132,.5)}}
 @keyframes glow4{0%,100%{text-shadow:0 0 5px rgba(125,255,191,.7);box-shadow:0 0 8px rgba(61,220,132,.4)}50%{text-shadow:0 0 14px #7dffbf,0 0 24px rgba(61,220,132,.8);box-shadow:0 0 22px rgba(61,220,132,.85)}}
 @media(prefers-reduced-motion:reduce){#outlook .steps span.on.s3,#outlook .steps span.on.s4{text-shadow:0 0 8px rgba(61,220,132,.9)}}
+/* region picker: the name under the title, with a see-through native select on top (16px so phones don't zoom in) */
+.top h1 small.region{position:relative;display:inline-flex;align-items:center;gap:5px;margin:1px 0 0 -6px;padding:4px 6px;border:1px solid var(--line);border-radius:5px;color:var(--acc);max-width:100%}
+.region span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.region i{flex:none;width:6px;height:6px;border:solid var(--acc);border-width:0 1.5px 1.5px 0;transform:translateY(-1.5px) rotate(45deg)}
+.region select{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);opacity:0;font-size:16px;cursor:pointer}
+.region select option{color:#e6eaee;background:#0d1013}
+.region:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+#hourlabel em{font-style:normal;font-weight:400;color:#d9a441}

@@ -1,0 +1,23 @@
+// Picks the region (?region=revelstoke in the link, else the last one used on this device, else Alaska),
+// fills the region picker, then loads that region's data and the app in order.
+window.REGION = (() => {
+  const KEY = 'aurora.region.v1', all = window.REGIONS, q = new URLSearchParams(location.search);
+  const ok = k => k && Object.prototype.hasOwnProperty.call(all, k);
+  let k = (q.get('region') || '').toLowerCase(), saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (!ok(k)) k = ok(saved) ? saved : 'alaska';
+  try { localStorage.setItem(KEY, k); } catch (e) {}
+  const sel = document.getElementById('region');
+  for (const id in all) { const o = document.createElement('option'); o.value = id; o.textContent = all[id].name; o.selected = id === k; sel.appendChild(o); }
+  document.getElementById('regionname').textContent = all[k].name;
+  sel.addEventListener('change', () => {
+    try { localStorage.setItem(KEY, sel.value); } catch (e) {}
+    q.set('region', sel.value); location.href = location.pathname + '?' + q + location.hash;
+  });
+  window.addEventListener('pageshow', () => { sel.value = k; });     // back button: show the region that is on screen
+  const v = (document.currentScript.src.split('?')[1] || '');
+  for (const f of [all[k].dir + 'grids.js', 'data/kp.js', all[k].dir + 'places.js', 'moon.js?' + v, 'tour.js?' + v, 'app.js?' + v]) {
+    const s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s);
+  }
+  return Object.assign({ id: k }, all[k]);
+})();
