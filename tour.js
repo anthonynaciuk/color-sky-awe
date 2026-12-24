@@ -9,7 +9,7 @@ window.Tour = (() => {
     { sel: '#moonchip', t: 'The moon', p: 'The icon shows the phase and glows when the moon is bright in the sky. Good means dark sky. Ok means a bright moon washes out faint aurora, but you can still see it.' },
     { sel: '#cloudchip', t: 'Clouds', p: 'How cloudy the clearest spot is at the time you pick. Clouds are the most common reason you won\'t see aurora.' },
     { sel: '#problem', t: 'Main problem', p: 'This line names what is in the way right now: clouds or a quiet aurora. A bright moon or city light is a heads-up, with a darker place to go.' },
-    { sel: '.mapwrap', t: 'The map', p: 'Hatching is cloud: thicker lines, more cloud. Yellow is light pollution. A blue outline is clear, dark sky. Each number is a spot\'s viewing score, 0 to 100.' },
+    { sel: '.mapwrap', t: 'The map', p: 'Hatching is cloud: thicker lines, more cloud. Yellow is light pollution. A blue outline is clear, dark sky. Orange dashes mark bright city sky: strong aurora still shows there, but darker is better. Each number is a spot\'s viewing score, 0 to 100.' },
     { sel: '#hour', ev: 'input', t: 'Pick a time', p: 'The map, scores and verdict follow the slider, from 5 PM to 7 AM each night.', d: 'Drag the slider to go on.' },
     { sel: '#ticks [data-night="1"]', ev: 'click', t: 'Pick a night', p: 'These jump to 10 PM on that night.', d: 'Tap Tomorrow to go on.' },
     { sel: '#top3 .card', ev: 'click', t: 'Spot details', p: 'The best three spots for that hour are listed under the map.', d: 'Tap the top spot to see its hours, moon and directions.' },
