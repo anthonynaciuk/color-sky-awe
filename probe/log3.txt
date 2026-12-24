@@ -3,6 +3,6 @@ Canada clouds: HRDPS 2412Z RDPS 2412Z GDPS 2412Z, 74 of 74 hours, 123 MB
   revelstoke 74 frames, 217169 bytes; mean cover {'HRDPS 24': 93, 'HRDPS 25': 90, 'HRDPS 26': 82, 'RDPS 26': 41, 'RDPS 27': 69, 'RDPS 28': 11, 'GDPS 28': 29, 'GDPS 29': 55, 'GDPS 30': 66}
   edmonton 74 frames, 149437 bytes; mean cover {'HRDPS 24': 35, 'HRDPS 25': 14, 'HRDPS 26': 8, 'RDPS 26': 12, 'RDPS 27': 51, 'RDPS 28': 49, 'GDPS 28': 1, 'GDPS 29': 8, 'GDPS 30': 17}
 
-real	0m47.575s
-user	0m33.042s
-sys	0m0.436s
+real	0m47.155s
+user	0m33.369s
+sys	0m0.463s
