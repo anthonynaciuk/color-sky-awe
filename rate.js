@@ -119,12 +119,12 @@ function milesFrom(la, lo, lat, lon) {
   const r = Math.PI / 180, a = la * r, b = lat * r, dl = (lon - lo) * r;
   return Math.acos(Math.min(1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(dl))) * 3958.8;
 }
-// highest score first. Computed spots: nearer wins a near tie (one point per 13 km), and in an area that spans
+// highest score first. Computed spots: nearer to the area's town wins a near tie (one point per 13 km, by road where known), and in an area that spans
 // two Kp bands a spot whose level isn't reached drops behind
-const worth = (s, p) => p.score - (s.view === undefined ? 0 : milesFrom(...(AREAS ? AREAS.find(a => a.id === areaOf(s)).at : RG.center), s.lat, s.lon) * 1.609344 / 13)
+const worth = (s, p) => p.score - (s.view === undefined ? 0 : (s.km ?? milesFrom(...(AREAS ? AREAS.find(a => a.id === areaOf(s)).at : RG.center), s.lat, s.lon) * 1.609344) / 13)
   - (NEW ? 0 : 10 * Math.max(0, p.good - Math.round(p.kp)));
 // every spot of an area (or of the whole region) at one hour, best first. The first one carries the verdict on top of the app.
-const ranked = (ms, area) => SPOTS.filter(s => (!area || areaOf(s) === area.id) && s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
+const ranked = (ms, area) => SPOTS.filter(s => !area || areaOf(s) === area.id).map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
 return { DARK, CLEAR, setFrames: f => { FRAMES = f; cloudCache.clear(); }, frames: () => FRAMES, goodAt, cloudAt, sample, merc, timeline, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth, ranked };
 };
 

@@ -1,0 +1,11 @@
+go('kp=4');shot('01map')
+g.evaluate("window.__t=performance.now()");
+r=g.evaluate("()=>{const c=document.getElementById('map').getBoundingClientRect();return [c.x,c.y,c.width,c.height]}");log.append(r)
+go('kp=4&here=61.32,-149.567');g.click('#locate');g.wait_for_timeout(1500);shot('02locate')
+go('kp=4&here=62.323,-150.113','spots');g.click('[data-order=near]');g.wait_for_timeout(1200);shot('03near')
+g.click('#spotlist .card');g.wait_for_timeout(400);shot('04sheet')
+go('sim=clear&kp=5','spots');shot('05best')
+g.evaluate("document.getElementById('main').scrollTop=99999");g.wait_for_timeout(300);shot('06key')
+go('kp=5&region=revelstoke&here=50.998,-118.196');g.click('#locate');g.wait_for_timeout(1200);shot('07rev')
+go('kp=4&region=edmonton&here=53.546,-113.494','spots');g.click('[data-order=near]');g.wait_for_timeout(1200);shot('08edm')
+go('kp=4&region=alaska&here=40,-100','spots');g.click('[data-order=near]');g.wait_for_timeout(800);shot('09out')

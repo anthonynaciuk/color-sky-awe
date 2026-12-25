@@ -1,0 +1,16 @@
+name: Preview pictures (branch dark-roads only)
+on:
+  push:
+    branches: [dark-roads]
+    paths: ['preview/steps.py', 'preview/run.txt']
+permissions: { contents: write }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q numpy scipy pillow playwright
+      - run: python preview/fake.py && python preview/shots.py || true
+      - run: |
+          git config user.name preview; git config user.email preview@users.noreply.github.com
+          git checkout -B dark-roads-shots; git add -f preview; git commit -qm "Preview pictures"; git push -qf origin dark-roads-shots
