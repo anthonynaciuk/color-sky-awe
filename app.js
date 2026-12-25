@@ -30,7 +30,8 @@ if (MOO === 'full' || MOO === 'dark') {
 }
 
 // ---------- state ----------
-let S = { tab: 'map', slot: 0, spot: null };
+let S = { tab: 'map', slot: 0, spot: null, near: false, town: null };
+let ME = null;                              // {at: [lat, lon], d: Map(spot id -> {km, min})}, only in memory
 
 // ---------- Alaska's areas and Kp bands ----------
 const AREAS = RG.areas || null, AKEY = 'aurora.area.v1';
@@ -85,7 +86,6 @@ function moonWords(p) {
   return p.moonBright > 0.6 ? `Moon is ${pct}% lit and up, so faint aurora washes out. Strong displays still show.`
     : p.moonBright > 0.25 ? `Moon is ${pct}% lit and low, a little brightening.` : `Moon is up but thin (${pct}% lit).`;
 }
-const distWords = s => NEW ? `${Math.round(milesFrom(RG.center[0], RG.center[1], s.lat, s.lon) * 1.609344)} km from ${RG.town}` : (a => `${Math.round(milesFrom(...a.at, s.lat, s.lon))} mi from ${a.town}`)(AREAS.find(a => a.id === areaOf(s)));
 const isRough = ms => !!G.roughFrom && ms > Date.parse(G.roughFrom);   // nights that only the coarser model covers
 const nightSlots = n => SL.slice(NIGHTS[n].first, NIGHTS[n].last + 1);
 function bestSlot(n, s) {
@@ -249,7 +249,7 @@ function followMap() {                      // after a pan or zoom, the verdict 
   const near = a => { const [x, y] = toMap(...a.center); return Math.hypot(x - u, y - v); };
   if (setArea(AREAS.reduce((a, b) => near(b) < near(a) ? b : a))) draw();
 }
-let pins = [], raf = 0, tmr = 0;
+let pins = [], townPins = [], raf = 0, tmr = 0;
 function draw() {
   if (!ready || !cw || S.tab !== 'map') return;
   const ms = SL[S.slot].t, now = performance.now();
@@ -267,8 +267,8 @@ function draw() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
-  pins = []; let pulsing = false;
-  const boxes = [{ x: cw - 56, y: 0, w: 56, h: 100 }];             // zoom buttons
+  pins = []; townPins = []; let pulsing = false;
+  const boxes = [{ x: cw - 56, y: 0, w: 56, h: 142 }];             // zoom buttons
   const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
   const shown = [], wide = !NEW && view.s < ref();
@@ -306,7 +306,7 @@ function draw() {
     for (const [dx, dy, al] of cands) {
       const x = al === 'c' ? sx + dx - w / 2 : al === 'r' ? sx + dx - w : sx + dx, b = { x, y: sy + dy - h / 2, w, h };
       if (b.x < 0 || b.x + w > cw || b.y < 0 || b.y + h > ch || !free(b)) continue;
-      boxes.push(b); halo(t, x + 2, sy + dy, fill); return true;
+      boxes.push(b); halo(t, x + 2, sy + dy, fill); return b;
     }
     return false;
   };
@@ -315,14 +315,18 @@ function draw() {
     if (minor && view.s < minor * ref()) continue;                 // small places wait until you zoom in
     const [x, y] = toMap(la, lo), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
     if (sx < -40 || sy < -10 || sx > cw + 40 || sy > ch + 10) continue;
-    place(nm, sx, sy, [[0, 14, 'c'], [0, -14, 'c'], [8, 0, 'l'], [-8, 0, 'r'], [0, 26, 'c'], [0, -26, 'c'], [20, 0, 'l'], [-20, 0, 'r']], 'rgba(230,234,238,0.75)');
+    const lb = place(nm, sx, sy, [[0, 14, 'c'], [0, -14, 'c'], [8, 0, 'l'], [-8, 0, 'r'], [0, 26, 'c'], [0, -26, 'c'], [20, 0, 'l'], [-20, 0, 'r']], 'rgba(230,234,238,0.75)');
+    if (lb) townPins.push({ nm, la, lo, b: lb });
   }
   if (NEW) {
     const [x, y] = toMap(...RG.center), r = MW / 2 / 1.1 * view.s, sx = x * view.s + view.tx, sy = y * view.s + view.ty;
     place(Math.round(RG.radiusKm) + ' km', sx, sy + r, [[0, -9, 'c'], [60, -13, 'c'], [-60, -13, 'c']], 'rgba(230,234,238,0.55)');
   }
-  const zoomed = view.s > 1.6 * ref();
-  if (!wide) shown.forEach((b, rank) => { if (rank < 5 || zoomed) place(b.s.name.split(',')[0], b.sx, b.sy, [[b.bw / 2 + 4, 0, 'l'], [-b.bw / 2 - 4, 0, 'r']], '#FFFFFF'); });
+  if (ME) {                                 // you are here
+    const [x, y] = toMap(...ME.at), sx = x * view.s + view.tx, sy = y * view.s + view.ty;
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, 2 * Math.PI); ctx.fillStyle = '#8fd3ff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#06121a'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 2 * Math.PI); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(143,211,255,.6)'; ctx.stroke();
+  }
   cancelAnimationFrame(raf); clearTimeout(tmr);
   if (pulsing && !REDUCED) tmr = setTimeout(() => { raf = requestAnimationFrame(draw); }, 50);
 }
@@ -347,6 +351,7 @@ const up = e => {
   if (ptrs.size === 1 && moved < 6) {
     const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     const hit = pins.find(p => Math.hypot(p.x - x, p.y - y) < 18); if (hit) openSpot(hit.s.id);
+    else { const t = townPins.find(({ b }) => x > b.x - 8 && x < b.x + b.w + 8 && y > b.y - 9 && y < b.y + b.h + 9); showTown(t || null); }
   }
   ptrs.delete(e.pointerId); pinch0 = null;
   if (!ptrs.size && moved >= 6) followMap();
@@ -414,20 +419,75 @@ function renderTop() {
   else { pr = `<b>Clear skies.</b> ${tip[0].toUpperCase() + tip.slice(1)} Best: ${esc(top.s.name.split(',')[0])}.`; cls = 'good'; }
   $('problem').className = 'problem ' + cls; $('problem').innerHTML = pr;
 }
+// Small pictures that say what words would: yellow cells for city light (none lit = dark), a ridge for what hides the north.
+const lampIcon = '<svg width="11" height="14" viewBox="0 0 11 14" aria-hidden="true"><path d="M5.5 1a3.6 3.6 0 0 0-2 6.6c.5.4.7.9.7 1.6h2.6c0-.7.2-1.2.7-1.6a3.6 3.6 0 0 0-2-6.6zM4.2 11h2.6M4.7 12.8h1.6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>';
+function lights(d) {                        // d: darkness 0..1
+  const n = Math.max(0, Math.min(5, Math.round((1 - d) * 5 + (d < 0.9 ? 0.2 : -0.2))));
+  return `<span class="ic lights" role="img" aria-label="${esc(glowWord(d))}" title="${esc(glowWord(d))}">${lampIcon}${[0, 1, 2, 3, 4].map(i => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
+}
+const clouds = c => `<span class="ic" title="Clouds">${cloudIcon(c)}${Math.round(c)}%</span>`;
+const north = hz => hz === undefined ? '' : `<span class="ic" role="img" aria-label="${esc(viewWord(hz))}" title="${esc(viewWord(hz))}"><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><path d="M0 13.5L5 ${(13 - Math.min(10, hz * 0.45)).toFixed(1)}L9 ${(13 - Math.min(10, hz * 0.3)).toFixed(1)}L15 ${(13 - Math.min(11, hz * 0.55)).toFixed(1)}L22 13.5z" fill="currentColor" opacity=".55"/><path d="M0 13.5h22" stroke="currentColor" stroke-width="1"/></svg>N</span>`;
+const KINDS = { 'Pullout': 'M2 11V3h3.2a2.4 2.4 0 0 1 0 4.8H2', 'Side road': 'M4 13L6 1M10 13L8 1M7 3v1.5M7 7v1.5M7 11v1.5', 'Trailhead': 'M1 12L5 4l3 5 1.5-2.5L13 12z', 'Boat launch': 'M1 9h12l-2 3H3zM7 8V2l4 5H7', 'Viewpoint': 'M1 7s2.3-4 6-4 6 4 6 4-2.3 4-6 4-6-4-6-4zM7 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3' };
+const kindIcon = k => `<svg class="kind" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${KINDS[k] || KINDS.Pullout}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const place2 = s => `${kindIcon(s.kind)}${esc(s.kind)}${s.road ? ' · ' + esc(s.road) : ''}`;
+const dist = k => NEW ? (k < 9.5 ? Math.max(1, Math.round(k)) : Math.round(k)) + ' km' : Math.max(1, Math.round(k / 1.609344)) + ' mi';
+const drive = m => m < 60 ? Math.max(1, Math.round(m < 20 ? m : m / 5 + 0.001) * (m < 20 ? 1 : 5)) + ' min' : (h => Math.floor(h) + ' h' + (h % 1 ? ' ' + (h % 1) * 60 + ' min' : ''))(Math.round(m / 30) / 2);
+const away = s => { const d = ME && ME.d.get(s.id); return d ? `<b>${dist(d.km)}</b><small>${d.min === null ? 'straight line' : '~' + drive(d.min)}</small>` : ''; };
 function card(s, p, when) {
-  const o = outlook(p), faint = p.score < 40 ? ' faint' : '';
+  const o = outlook(p), faint = p.score < 40 ? ' faint' : '', tw = nightAt(p.ms) < 0.6;
   return `<button class="card ${kpClass(p.kp)}${faint}" data-spot="${esc(s.id)}">
     <span class="score">${p.score}</span>
-    <span class="txt"><b>${esc(s.name)}</b><small>${esc(when)} · ${Math.round(p.cloud)}% cloud · ${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))}${s.hz !== undefined ? ' · ' + esc(viewWord(s.hz)) : ''} · ${esc(distWords(s))}</small></span>
-    <span class="word">${esc(o.word)}</span></button>`;
+    <span class="txt"><b>${esc(s.name)}</b><small class="kindrow">${place2(s)}</small><span class="icons"><span class="ic">${esc(when)}</span>${clouds(p.cloud)}${tw ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}</span></span>
+    <span class="end">${away(s)}<em>${esc(o.word)}</em></span></button>`;
 }
 function renderSpots() {
-  const n = SL[S.slot].n;
-  const list = areaSpots().map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => b.b.i - a.b.i || worth(b.s, b.b.p) - worth(a.s, a.b.p));
-  $('spotlist').innerHTML = list.slice(0, 15).map(({ s, b }) => card(s, b.p, 'Best ' + hourLabel(b.t))).join('');
+  const n = SL[S.slot].n, near = S.near && ME;
+  const list = near ? SPOTS.filter(s => ME.d.has(s.id)).map(s => ({ s, d: ME.d.get(s.id) })).sort((a, b) => a.d.km - b.d.km).slice(0, 15).map(({ s }) => ({ s, b: bestSlot(n, s) }))
+    : areaSpots().map(s => ({ s, b: bestSlot(n, s) })).sort((a, b) => b.b.i - a.b.i || worth(b.s, b.b.p) - worth(a.s, a.b.p));
+  $('spotlist').innerHTML = (near ? strip('You', ...ME.at, ME.d, bestHere(n)) : '') + list.slice(0, 15).map(({ s, b }) => card(s, b.p, hourLabel(b.t))).join('');
   $('spotnights').innerHTML = NIGHTS.map((nt, i) => `<button data-night="${i}" class="${i === n ? 'on' : ''}">${esc(nt.label)}</button>`).join('');
-  $('spotsub').textContent = NIGHTS[n].full + '. Ranked by each spot\'s best hour between 5 PM and 7 AM.' + (NEW ? ' Best rating first; nearer spots win a near tie.' : '') + (list.length > 15 ? ' Top 15 of ' + list.length + '.' : '');
-  $('computednote').hidden = !AREA || !list.some(x => x.s.view !== undefined);
+  $('spotorder').innerHTML = [['best', 'Best'], ['near', 'Near me']].map(([k, t]) => `<button data-order="${k}" class="${(k === 'near') === S.near ? 'on' : ''}" aria-pressed="${(k === 'near') === S.near}">${t}</button>`).join('');
+  if (AREAS) $('areas2').hidden = !!near;
+  $('spotsub').textContent = S.say || (near ? 'Nearest first, each at its best hour. Your location stays on this device.' : 'Each at its best hour that night.');
+}
+// ---------- you, or a town: how it is there, and the nearest place that is darker ----------
+const inMap = (la, lo) => { const [x, y] = merc(la, lo); return x > 0 && x < 1 && y > 0 && y < 1; };
+const bestHere = n => { let b = null; for (const sl of nightSlots(n)) { const p = pointAt(sl.t, ...ME.at); if (!b || p.score > b.score || !p.score && p.cloud < b.cloud) b = p; } return b.ms; };
+function hereDark(la, lo) {                 // darkness where someone stands: the map's cell, or the town they are in when that is brighter
+  const [x, y] = merc(la, lo); let d = sample(DARK, x, y) / 250;
+  for (const [a, b, v] of G.towns || []) { const k = Near.km(la, lo, a, b); if (k < 2.5) d = Math.min(d, v + (1 - v) * (1 - Math.exp(-((k / 1.2) ** 2)))); }
+  return d;
+}
+function strip(name, la, lo, D, ms) {
+  const p = pointAt(ms, la, lo, { dark: hereDark(la, lo) }), k = Math.round(p.kp), here = p.dark;
+  const word = nightAt(ms) < 0.6 ? 'Twilight' : p.cloud >= 60 ? 'Cloudy' : k < p.good ? 'Faint, if any' : here < 0.2 ? 'Bright ones may show' : 'You might see it here';
+  // darker: clearly less light, and not under much more cloud. The quickest to reach wins.
+  const far = s => { const d = D.get(s.id); return d.min ?? d.km / 0.8; };
+  const R = SPOTS.filter(s => D.has(s.id)).map(s => ({ s, d: D.get(s.id), p: pointAt(ms, s.lat, s.lon, s) })), clear = q => q.p.cloud <= Math.max(CLEAR, p.cloud + 10);
+  const pick = lim => { const L = R.filter(q => q.p.dark >= lim); const C = L.filter(clear); return (C.length ? C : L).reduce((a, b) => !a || far(b.s) < far(a.s) ? b : a, null); };
+  const q = here >= 0.85 ? null : pick(Math.min(0.9, here + 0.25));
+  const cell = (cls, t, pp, w, attr = '') => `<${attr ? 'button' : 'span'} class="side ${cls}" ${attr}><b>${esc(t)}</b><span class="icons">${lights(pp.dark)}${clouds(pp.cloud)}</span><em>${w}</em></${attr ? 'button' : 'span'}>`;
+  return `<div class="strip">${cell('here', name, p, esc(q ? word : here >= 0.85 ? (word === 'You might see it here' ? 'Dark here already' : word) : word))}${q ? `<i class="arrow" aria-hidden="true"></i>${cell('go', 'Darker', q.p, `${dist(q.d.km)}${q.d.min === null ? '' : ' · ~' + drive(q.d.min)}`, `data-spot="${esc(q.s.id)}" aria-label="Darker: ${esc(q.s.name)}"`)}` : ''}</div>`;
+}
+async function showTown(t) {                // tap a town's name on the map
+  if (!t) { S.town = null; renderStrip(); return; }
+  const D = await Near.from(t.la, t.lo, SPOTS); S.town = { ...t, D }; renderStrip();
+}
+function renderStrip() {
+  const el = $('strip'), ms = SL[S.slot].t;
+  el.innerHTML = S.town ? strip(S.town.nm, S.town.la, S.town.lo, S.town.D, ms) : S.showMe && ME ? strip('You', ...ME.at, ME.d, ms) : '';
+  el.hidden = !el.innerHTML;
+}
+async function nearMe(map) {
+  S.say = 'Finding you...'; S.near = !map || S.near; renderSpots();
+  try {
+    const at = await Near.locate();
+    if (!inMap(...at)) throw `You are outside this map${Object.keys(window.REGIONS).length > 1 ? '. Pick another region at the top.' : '.'}`;
+    ME = { at, d: await Near.from(...at, SPOTS) }; S.say = null; S.town = null; S.showMe = true;
+    if (AREAS) setArea(AREAS.reduce((a, b) => milesFrom(...b.at, ...at) < milesFrom(...a.at, ...at) ? b : a));
+    if (map) goTo(at);
+  } catch (e) { S.say = typeof e === 'string' ? e : "Couldn't get your location. Try again."; if (!ME) S.near = false; if (map) { $('strip').innerHTML = `<div class="strip"><span class="side"><em>${esc(S.say)}</em></span></div>`; $('strip').hidden = false; } }
+  const say = S.say; renderSpots(); S.say = null; renderTop(); if (!say) renderStrip(); draw();
 }
 function openSpot(id) {
   const s = SPOTS.find(x => x.id === id); if (!s) return; S.spot = id;
@@ -435,7 +495,7 @@ function openSpot(id) {
   const og = outlook(p), op = outlook(p, 'photo');
   const moon = p.moonAlt > 0 ? `${Math.round(p.moonIll * 100)}% lit, ${Math.round(p.moonAlt)}° up` : `${Math.round(p.moonIll * 100)}% lit, below the horizon`;
   $('sheetbody').innerHTML = `
-    <h2>${esc(s.name)}</h2><p class="muted">${esc(s.note)} · ${esc(distWords(s))}, straight line</p>${s.view !== undefined ? '<p class="muted">Computed suggestion, not checked in person. Check that it is open and plowed before you go.</p>' : ''}
+    <h2>${esc(s.name)}</h2><p class="muted kindrow">${place2(s)}${ME && ME.d.get(s.id) ? ' · ' + away(s).replace(/<[^>]+>/g, ' ').trim().replace(/\s+/g, ' ') : ''}</p><p class="muted">Picked from map data. Nobody has checked it: is it open, plowed and public? Never stop on the highway itself.</p>
     <div class="big ${kpClass(p.kp)}${p.score < 40 ? ' faint' : ''}"><span class="score">${p.score}</span><span><b>${esc(og.word)} at ${esc(hourLabel(sl.t))}</b><small>${esc(og.advice)}</small></span></div>
     <div class="bars" style="grid-template-columns:repeat(${pts.length},minmax(0,1fr))">${pts.map((q, i) => `<button class="bar ${kpClass(q.kp)} ${slots[i].t === sl.t ? 'sel' : ''}" data-slot="${NIGHTS[sl.n].first + i}" aria-label="${hourLabel(slots[i].t)} score ${q.score}">
       <i style="height:${Math.max(4, q.score)}%"></i><em>${q.score}</em><small>${hourLabel(slots[i].t).replace(/ (AM|PM)/, '')}</small></button>`).join('')}</div>
@@ -466,14 +526,14 @@ function renderSpace() {
 function skyNow(ms) {                       // the clearest spot of the area now, null when the cloud forecast doesn't cover it
   ms = Math.floor(ms / 6e5) * 6e5;
   const F = RT.frames(); if (!F.length || ms > F[F.length - 1].t) return null;
-  const b = areaSpots().filter(s => s.id !== 'anchorage').map(s => ({ s, c: pointAt(ms, s.lat, s.lon, s).cloud })).reduce((a, x) => (x.c < a.c ? x : a));
+  const b = areaSpots().map(s => ({ s, c: pointAt(ms, s.lat, s.lon, s).cloud })).reduce((a, x) => (x.c < a.c ? x : a));
   return { cloud: b.c, name: b.s.name.split(',')[0] };
 }
 function renderAll() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   document.querySelectorAll('section.view').forEach(v => v.hidden = v.id !== 'v-' + S.tab);
   $('hour').value = S.slot;
-  renderTop(); renderSpots(); renderSpace();
+  renderTop(); renderSpots(); renderSpace(); renderStrip();
   if (S.tab === 'map') requestAnimationFrame(resize);
   if (S.spot && !$('sheet').hidden) openSpot(S.spot);
   requestAnimationFrame(updateBar);
@@ -499,12 +559,14 @@ bar.addEventListener('pointerup', endDrag); bar.addEventListener('pointercancel'
 mainEl.addEventListener('scroll', updateBar, { passive: true });
 
 // ---------- events ----------
-function setSlot(i) { S.slot = Math.max(0, Math.min(SL.length - 1, i)); $('hour').value = S.slot; renderTop(); draw(); if (S.spot && !$('sheet').hidden) openSpot(S.spot); }
+function setSlot(i) { S.slot = Math.max(0, Math.min(SL.length - 1, i)); $('hour').value = S.slot; renderTop(); renderStrip(); draw(); if (S.spot && !$('sheet').hidden) openSpot(S.spot); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-area],[data-night],[data-tab],[data-spot],[data-slot],#sheetclose');
+  const t = e.target.closest('[data-area],[data-night],[data-tab],[data-spot],[data-slot],[data-order],#locate,#sheetclose');
   if (!t) return;
   if (t.id === 'sheetclose') { $('sheet').hidden = true; S.spot = null; return; }
-  if (t.dataset.area) { setArea(AREAS.find(a => a.id === t.dataset.area)); goTo(AREA.center); S.tab === 'map' && draw(); return; }
+  if (t.id === 'locate') { nearMe(true); return; }
+  if (t.dataset.order) { if (t.dataset.order === 'near') nearMe(false); else { S.near = false; renderSpots(); } return; }
+  if (t.dataset.area) { S.near = false; setArea(AREAS.find(a => a.id === t.dataset.area)); goTo(AREA.center); S.tab === 'map' && draw(); return; }
   if (t.dataset.night) { setSlot(nightDefault(NIGHTS[+t.dataset.night])); renderSpots(); return; }
   if (t.dataset.tab) { S.tab = t.dataset.tab; history.replaceState(null, '', '#' + S.tab); mainEl.scrollTop = 0; renderAll(); return; }
   if (t.dataset.slot) { setSlot(+t.dataset.slot); return; }
@@ -569,9 +631,8 @@ function regionText() {                     // wording that differs outside Alas
   if (AREAS) for (const id of ['areas', 'areas2']) { $(id).hidden = false; $(id).innerHTML = AREAS.map(a => `<button data-area="${a.id}">${esc(a.town)}</button>`).join(''); }
   if (!NEW) return;
   document.title = 'Aurora viewing pilot: ' + RG.name;
-  const mi = Math.round(RG.radiusKm / 1.609344), src = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
-  $('scorenote').innerHTML = `Score is 0 to 100: clear sky, times darkness, times how open the view north is. Color shows Kp: dull green is too weak for ${esc(RG.town)}, ${GOOD <= 4 ? 'green 4, ' : ''}pink 5, purple 6, deep purple 7 and up. Faded cards score under 40. Hatching marks clouds, thicker for more. A blue outline marks clear (under 25% cloud) and dark sky.`;
-  $('scorenote').insertAdjacentHTML('afterend', `<p>Spots are worked out by computer from public places on the map within ${Math.round(RG.radiusKm)} km (${mi} mi) of ${esc(RG.town)}: darkness, city glow to the north, and hills or trees to the north. Nobody has checked them in person. Snow, gates and closures can block them in winter, so check first and never stop on the highway.</p>`);
+  const src = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  $('scorenote').textContent = `Colors follow the Kp: dull green is too weak for ${RG.town}, ${GOOD <= 4 ? 'green 4, ' : ''}pink 5, purple 6 and up. Faded: under 40.`;
   $('spacenote').textContent = `${RG.town} is farther south than Alaska, so it needs a stronger aurora: about Kp ${GOOD} for a good night. Weaker aurora stays low in the north. Within this map the strength is about the same everywhere, so clouds, city light and an open view north decide where to go.`;
   $('kphead').textContent = 'Kp by 3-hour block, ' + RG.tzName;
   $('credits').innerHTML = `Data: ${src('https://www.swpc.noaa.gov/', 'NOAA SWPC')}. Clouds: Data Source: Environment and Climate Change Canada (${src('https://eccc-msc.github.io/open-data/licence/readme_en', 'licence')}). Roads and places: ${src('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors')}. ${src('https://earthdata.nasa.gov/', 'NASA VIIRS night lights')}, ${src('https://registry.opendata.aws/terrain-tiles/', 'AWS Terrain Tiles')}. Trees and water: ${src('https://esa-worldcover.org/', '© ESA WorldCover project 2021')}, contains modified Copernicus Sentinel data (CC BY 4.0). Moon math from ${src('https://github.com/mourner/suncalc', 'SunCalc')} (BSD). Not a safety tool: check ${RG.id === 'edmonton' ? src('https://511.alberta.ca/', '511 Alberta') : src('https://www.drivebc.ca/', 'DriveBC')} and the official forecast before you drive.`;

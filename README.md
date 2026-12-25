@@ -12,19 +12,31 @@ Files
 - data/grids.js: Alaska's grid size, map bounds, cloud frame times and the darkness grid (base64 bytes).
 - data/clouds.png: NWS cloud cover frames, 200x332 each, stacked top to bottom (written by the refresh).
 - data/kp.js: NOAA SWPC Kp snapshot. app.js also tries a live refresh.
+- near.js: Near me, distances by road worked out on the phone. data/net.js: the road network for it.
 - data/places.js: spots, towns, roads. data/terrain.webp, data/light.webp: map pictures, web mercator, bounds in grids.js.
 - tools/: refresh.py and refresh_canada.py run in GitHub Actions, wait_until_four.py times them. The build_*.py tools and process.py (first pilot) made the fixed map data.
 
-Alaska score = 100 x (1 - cloud/100) x darkness, times how open the view north is for computed spots. Darkness comes from VIIRS
-night lights spread with a d^-2.5 falloff, so clear sky past the road at Hatcher Pass = 100 and downtown Anchorage = 0.
+Alaska score = 100 x (1 - cloud/100) x darkness x how open the view north is.
+
+## Darkness and dark spots (Alaska)
+
+- tools/glow.py works out how bright the sky is from a place: NASA night lights out to 140 km, falling off with d^-2.5 and haze, lights to the north
+  counting most, and mountains hiding part of the glow behind them. Small towns and lit businesses add a little light of their own.
+  Downtown Anchorage = 0, no city light = 1. tools/build_dark_alaska.py makes the darkness grid and the light picture from it.
+- tools/build_spots_alaska.py picks the spots: mapped pullouts, public lots and side roads outside towns (about a mile past the small ones),
+  with a dark sky and an open view north. Not: roads and lots tagged private or for customers, residential streets, bases, roads closed in winter,
+  highway stretches with no pullout. Nobody has checked the spots in person.
+- Towns are only names on the map. Tapping one, or using your location, shows how it is there and the nearest place that is darker.
+- Names, miles and minutes go by road (tools/net.py, OpenStreetMap, everyday speeds). A straight line would lead across Knik Arm.
+- Near me: the position stays in the page's memory. It is never sent or stored. ?here=61.32,-149.57 pretends to be somewhere.
+- The Revelstoke and Edmonton maps still ignore mountains when they work out city glow.
 
 ## Alaska map
 
 59.4 to 66.2 N, 151.8 to 142.7 W: the first Southcentral box doubled to the north and to the east, same detail (about 2.5 km cells).
 - Areas (data/regions.js, "areas"): Anchorage, Denali, Fairbanks, Glennallen, Valdez. The verdict and lists are about the area in the middle of the map. ?area=fairbanks opens one directly.
 - Kp levels ("goodKp" and "bands"): the lowest Kp that can rate Good. 4 in the south, 3 from Cantwell and Glennallen north, 2 from Nenana and Delta Junction north. Right at that Kp only under 15% cloud. Each is one number in regions.js.
-- Spots in the Anchorage area are hand-picked. The rest are computed (tools/build_places_alaska.py, OpenStreetMap, ODbL), not checked in person. Roads that aren't plowed all winter (Denali Highway, McCarthy Road, Taylor Highway and others) get no spots.
-- To rebuild: tools/build_alaska.py (terrain, light, darkness), then tools/build_places_alaska.py.
+- To rebuild: tools/build_alaska.py (terrain), tools/build_places_alaska.py (roads and towns), then tools/build_dark_alaska.py and tools/build_spots_alaska.py.
 
 ## Fresh data
 
