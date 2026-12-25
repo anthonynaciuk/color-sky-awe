@@ -7,6 +7,14 @@
    "cstest-c9w4k-revelstoke-kp4": "sent"
   }
  },
+ "2026-12-24 cstest-h2v8n": {
+  "anchorage": {
+   "cstest-h2v8n-anchorage-kp4": "sending"
+  },
+  "revelstoke": {
+   "cstest-h2v8n-revelstoke-kp4": "sending"
+  }
+ },
  "2026-12-24 cstest-q7x3m": {
   "anchorage": {
    "cstest-q7x3m-anchorage-good": "sent",
