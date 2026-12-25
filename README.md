@@ -5,6 +5,7 @@ Plain HTML, CSS and JavaScript. No build step. Open index.html in Chrome to run 
 Files
 - index.html, style.css: layout and look (map style 12: weighted cloud hatching, blue clear-pocket outlines, yellow light glow on black terrain).
 - app.js: everything the app does: scores, 5-step outlook, map drawing, hour slider, spot sheet, space weather.
+- rate.js: how a night is rated (score, verdict), shared by the app and the alerts. alerts-ui.js: the Alerts tab.
 - boot.js: picks the region and loads its data. tour.js: first-time walkthrough. moon.js: moon phase and height (SunCalc formulas, BSD license).
 - nws.js: web worker that reads the NWS cloud forecast (GRIB2) straight from NOAA's public AWS copy, see Fresh data.
 - data/grids.js: Alaska's grid size, map bounds, cloud frame times and the darkness grid (base64 bytes).
@@ -32,6 +33,17 @@ Goal: data from just before 4 AM and 4 PM Alaska time, every day. GitHub starts 
 3. If both miss, the app sees that its Alaska data is from before the last 4 o'clock and reads the clouds straight from NOAA (nws.js, about 5 MB). Kp is always read live. Revelstoke and Edmonton have no such fallback.
 Test it: run on-time.yml by hand with test_minutes, or open the app with ?direct.
 If a source is down, the clouds that are already online stay up with their own age. All US data is public domain, fine for commercial use.
+
+## Alerts
+
+One short phone alert around 4 PM Alaska time through ntfy.sh, a free notification service. People pick a place and a rating (Good, Exceptional), a Kp level (4 to 9), or both, in the Alerts tab, and subscribe to that pick's topic: colorsky-8r4t-<place>-<pick>. rate.js holds the picks, topic names and wording.
+- refresh-and-publish.yml rates tonight (tools/alerts.js plan) with the app's own rate.js, publishes the site, then sends. A tap opens the app on that place and hour.
+- Rating plus Kp: both in the same hour. Kp alone goes off under cloud too, and says so. Only dark hours of tonight count.
+- Decided once a night per place, by the first refresh with fresh data between 3:50 and 7 PM Alaska time. Later or stale: no alert.
+- Never twice: each alert is written to sent.json on the branch alert-log before it is sent. Don't delete that branch, without it nothing is sent.
+- Topics are public. Anyone who knows the name can read it or post to it. Reserving names needs a paid ntfy plan.
+- ntfy's free limits: 250 messages a day per internet address, a burst of 60, then one per 5 seconds.
+- Test with alerts-test.yml (made-up night, throwaway topics).
 
 ## Regions
 

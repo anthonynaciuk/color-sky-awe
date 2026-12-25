@@ -68,7 +68,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc);margin:4px 0 0}
 h2{font-size:16px;font-weight:600;margin:0}
 h3{font-size:13px;font-weight:600;margin:6px 0 0;color:var(--ink)}
 .muted,.panel>p{color:var(--mut);margin:0;font-size:12.5px}
-nav.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{padding:10px 0 12px;font-size:12px;color:var(--mut);min-height:44px}
 nav.tabs button.on{color:var(--acc);font-weight:600;box-shadow:inset 0 2px 0 var(--acc)}
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
@@ -156,3 +156,11 @@ a{color:var(--acc)}
 .seg.areas button{flex:1 1 auto;padding:6px 4px;font-size:11.5px;min-height:36px;white-space:nowrap}
 #v-spots .seg.areas{margin:0}
 .fresh{margin:8px 0 0;font-size:11.5px;color:var(--mut)}.fresh.old{color:#d9a441}
+/* Alerts tab */
+#v-alerts h3{margin:4px 0 -4px;font-weight:500;color:var(--mut);font-size:12px}
+.seg.full{display:flex}.seg.full button{flex:1 1 0;padding:6px 2px;min-height:36px}
+.seg.wrap{display:flex;flex-wrap:wrap;border:0;gap:6px;border-radius:0;overflow:visible}.seg.wrap button{border:1px solid var(--line);border-radius:5px}
+.saybox{border:1px solid var(--line);border-radius:6px;padding:9px 10px;display:grid;gap:3px}.saybox b{font-weight:500;font-size:13px}.saybox small{color:var(--mut);font-size:12px}.saybox small:empty{display:none}
+#al-how{display:grid;gap:10px}#al-how ol{margin:0;padding-left:18px;font-size:13px;display:grid;gap:8px}#al-how li::marker{color:var(--mut)}
+.topic{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.topic code{flex:1 1 200px;font:500 12.5px ui-monospace,Menlo,Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere;user-select:all}
+.topic button,.topic a{font-size:12px;padding:8px 12px;border:1px solid var(--acc);border-radius:5px;color:var(--acc);text-decoration:none}

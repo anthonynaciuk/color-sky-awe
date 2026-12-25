@@ -1,0 +1,43 @@
+name: Test the phone alerts
+
+# Sends made-up nights to throwaway topics, twice, to check that nothing goes out a second time. Real topics are never used:
+# the topic prefix must start with "cstest-". Reads the messages back from ntfy and prints them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: Throwaway topic prefix, starting with cstest-
+        required: true
+      sim:
+        description: Made-up night, for example {"cloud":5,"kp":6,"moon":"dark"}
+        default: '{"cloud":5,"kp":5}'
+
+permissions:
+  contents: write    # for the log on the branch alert-log
+
+concurrency:
+  group: alerts-test
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TEST_TOPIC: ${{ inputs.topic }}
+      SIM: ${{ inputs.sim }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the topic, then fetch the data that is live now
+        run: |
+          case "$TEST_TOPIC" in cstest-*) ;; *) echo "the prefix must start with cstest-"; exit 1;; esac
+          for d in data data/revelstoke data/edmonton; do for f in grids.js clouds.png; do curl -sSf "https://anthonynaciuk.github.io/color-sky-awe/$d/$f" -o "$d/$f"; done; done
+          curl -sSf https://anthonynaciuk.github.io/color-sky-awe/data/kp.js -o data/kp.js
+      - run: node tools/alerts.js plan . /tmp/plan.json
+      - run: node tools/alerts.js send /tmp/plan.json
+      - name: Send again, which must send nothing
+        run: node tools/alerts.js send /tmp/plan.json
+      - name: Read back three topics
+        run: for t in good kp5 good-kp5; do echo "== $t"; curl -sS "https://ntfy.sh/$TEST_TOPIC-anchorage-$t/json?poll=1"; done

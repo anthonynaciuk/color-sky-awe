@@ -18,6 +18,7 @@ window.Tour = (() => {
     { sel: '#sheetclose', ev: 'click', t: 'Hour by hour', p: 'Each bar is one hour that night. Tap a bar to move the time there.', d: 'Tap Close to go on.' },
     { sel: 'nav [data-tab="spots"]', ev: 'click', t: 'All spots', p: 'Spots ranks every viewing spot by its best hour that night.', d: 'Tap Spots to go on.' },
     { sel: 'nav [data-tab="space"]', ev: 'click', t: 'Space weather', p: 'Space weather has the aurora forecast night by night, in plain words.', d: 'Tap Space weather to go on.' },
+    { sel: 'nav [data-tab="alerts"]', t: 'Alerts', p: 'Get one phone alert around 4 PM Alaska time, only on nights that reach the rating or Kp you pick.' },
     { sel: '#help', t: "That's it", p: 'Tap ? anytime to see this tour again.', last: true },
   ];
   let i = -1, root = null, waiting = false;

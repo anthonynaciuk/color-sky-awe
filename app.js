@@ -11,7 +11,6 @@ const RG = window.REGION, NEW = !!RG.radiusKm;   // NEW: a radius around a town,
 const GOOD = RG.goodKp;                     // lowest Kp that can rate Good here (Alaska: south of the bands)
 const MW = GW * 10, MH = NEW ? 1160 : Math.round(1548 / 155 * GH);   // map units (the map pictures are stretched to this)
 const H_MS = 3600e3, TZ = RG.tz;
-const CLEAR = 25;                           // cloud % below which a spot counts as clear (no hatching, outline allowed)
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,7 +22,7 @@ const dayLabel = ms => F_DAY.format(ms).replace(',', '');
 
 // ---------- test overrides: ?sim=clear or ?sim=cloudy, ?kp=6 ----------
 const Q = new URLSearchParams(location.search), SIM = Q.get('sim'), KPO = Q.has('kp') ? +Q.get('kp') : null;
-const CLO = Q.has('cloud') ? +Q.get('cloud') : SIM === 'clear' ? 5 : SIM === 'cloudy' ? 85 : null, MOO = Q.get('moon');   // ?cloud=30, ?moon=full|dark
+const CLO = Q.has('cloud') ? +Q.get('cloud') : SIM === 'clear' ? 5 : SIM === 'cloudy' ? 85 : null, MOO = Q.get('moon'), AT = Date.parse(Q.get('at') || '');   // ?cloud=30, ?moon=full|dark
 if (MOO === 'full' || MOO === 'dark') {
   const ill = Moon.illumination, alt = Moon.altitude;
   Moon.illumination = d => MOO === 'full' ? { fraction: 1, phase: 0.5 } : ill(d);
@@ -41,22 +40,13 @@ if (AREAS) {
   AREA = AREAS.find(a => a.id === k) || AREAS[0];
 }
 const HERE = () => AREA || RG;              // town, center
-const areaOf = s => s.area || (AREAS ? AREAS[0].id : null);
 const areaSpots = () => AREA ? SPOTS.filter(s => areaOf(s) === AREA.id) : SPOTS;
-// lowest Kp that can rate Good at a place. Bands run north to south; a band covers everything north of its line,
-// and past the ends of the line its last latitude holds.
-function goodAt(lat, lon) {
-  for (const b of RG.bands || []) {
-    const [[la, lo], [lb, lp]] = b.line, w = Math.max(0, Math.min(1, (lon - lo) / (lp - lo)));
-    if (lat >= la + (lb - la) * w) return b.goodKp;
-  }
-  return GOOD;
-}
+// ---------- ratings (rate.js, shared with the alerts) ----------
+const RT = window.Rater(RG, G, window.KP, SPOTS, Moon, { cloud: CLO, kp: KPO });
+const { DARK, CLEAR, goodAt, cloudAt, sample, merc, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth } = RT;
 
-// ---------- grids ----------
+// ---------- cloud frames ----------
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-const DARK = bytes(G.dark);
-let FRAMES = [];                            // [{t, a: Uint8Array}] sorted by time
 function legacyFrames() {                   // first snapshot format: 2 nights x 4 frames in G.clouds
   const starts = { n1: Date.UTC(2026, 11, 23, 3), n2: Date.UTC(2026, 11, 24, 3) };
   return Object.keys(G.clouds).map(k => ({ t: starts[k.slice(0, 2)] + (+k.slice(3) - 3) * H_MS, a: bytes(G.clouds[k]) })).sort((a, b) => a.t - b.t);
@@ -67,104 +57,17 @@ function framesFromPng(img) {
   const px = x.getImageData(0, 0, c.width, c.height).data, n = GW * GH;
   return G.frames.map((t, f) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = px[(f * n + i) * 4]; return { t: Date.parse(t), a }; });
 }
-const cloudCache = new Map();
-function cloudAt(ms) {                      // cloud % grid at a time, linear between forecast frames
-  if (cloudCache.has(ms)) return cloudCache.get(ms);
-  if (CLO !== null) { const o = new Float32Array(GW * GH).fill(CLO); cloudCache.set(ms, o); return o; }
-  const i = FRAMES.findIndex(f => f.t >= ms);
-  let a, b, w = 0;
-  if (i === 0) a = b = FRAMES[0];
-  else if (i < 0) a = b = FRAMES[FRAMES.length - 1];
-  else { a = FRAMES[i - 1]; b = FRAMES[i]; w = (ms - a.t) / (b.t - a.t); }
-  const out = new Float32Array(GW * GH);
-  for (let j = 0; j < out.length; j++) out[j] = a.a[j] * (1 - w) + b.a[j] * w;
-  if (cloudCache.size > 40) cloudCache.delete(cloudCache.keys().next().value);
-  cloudCache.set(ms, out); return out;
-}
-function sample(arr, fx, fy) {              // bilinear, fx/fy 0..1 across the map
-  const x = Math.max(0, Math.min(GW - 1.001, fx * GW - 0.5)), y = Math.max(0, Math.min(GH - 1.001, fy * GH - 0.5));
-  const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, k = j * GW + i;
-  return arr[k] * (1 - u) * (1 - v) + arr[k + 1] * u * (1 - v) + arr[k + GW] * (1 - u) * v + arr[k + GW + 1] * u * v;
-}
-function merc(lat, lon) {
-  const X = lon * 20037508.34 / 180, Y = Math.log(Math.tan((90 + lat) * Math.PI / 360)) * 6378137;
-  return [(X - X0) / (X1 - X0), (Y1 - Y) / (Y1 - Y0)];
-}
-
 // ---------- timeline: night hours (5 PM to 7 AM local time) for up to 5 nights ----------
 let SL = [], NIGHTS = [];
 const nightDefault = nt => Math.min(nt.last, nt.first + Math.max(0, 22 - Math.max(17, +F_H23.format(SL[nt.first].t))));  // 10 PM
 function buildTimeline() {
-  const now = Math.floor(Date.now() / H_MS) * H_MS;
-  const last = Math.max(FRAMES[FRAMES.length - 1].t, now + 20 * H_MS);
-  SL = []; NIGHTS = [];
-  for (let t = now; t <= Math.min(last, now + 6 * 24 * H_MS); t += H_MS) {
-    const h = +F_H23.format(t); if (h > 7 && h < 17) continue;
-    const key = F_KEY.format(t - 12 * H_MS);
-    let nt = NIGHTS[NIGHTS.length - 1];
-    if (!nt || nt.key !== key) { if (NIGHTS.length === 5) break; nt = { key, first: SL.length, eve: t - 12 * H_MS }; NIGHTS.push(nt); }
-    nt.last = SL.length; SL.push({ t, n: NIGHTS.length - 1 });
-  }
+  ({ SL, NIGHTS } = RT.timeline());
   NIGHTS.forEach((nt, i) => { nt.label = i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : F_WD.format(nt.eve); nt.day = dayLabel(nt.eve); nt.full = i < 2 ? nt.label + ', ' + nt.day : nt.day; });
   const h0 = +F_H23.format(SL[0].t);
   S.slot = (h0 >= 21 || h0 <= 7) ? 0 : nightDefault(NIGHTS[0]);
+  const at = SL.findIndex(x => x.t === AT); if (at >= 0) S.slot = at;   // opened from an alert: start on its hour
 }
 
-// ---------- scores ----------
-const KPR = (window.KP.rows || []).map(r => ({ t: Date.parse(r[0] + ':00Z'), kp: r[1], type: r[2] })).sort((a, b) => a.t - b.t);
-function kpRow(ms) { let v = null; for (const r of KPR) { if (r.t <= ms) v = r; else break; } return v || KPR[0] || { kp: 0, type: 'o' }; }
-const kpAt = ms => KPO ?? kpRow(ms).kp;
-// 0 in daylight and bright twilight (sun above -6 degrees), 1 once it is properly dark (below -12)
-const nightAt = ms => NEW ? Math.max(0, Math.min(1, (-Moon.sunAltitude(new Date(ms), RG.center[0], RG.center[1]) - 6) / 6)) : 1;
-const north = lat => 1000 / Math.cos(lat * Math.PI / 180) / (Y1 - Y0);     // one km north, as a share of the map height
-function pointAt(ms, lat, lon, s) {
-  const [fx, fy] = merc(lat, lon), cg = cloudAt(ms), comp = !!s && s.view !== undefined, view = comp ? s.view : 1, N = north(lat);
-  // computed spots: the aurora sits to the north, so clouds 8 and 16 km north count too
-  const cloud = comp ? 0.5 * sample(cg, fx, fy) + 0.3 * sample(cg, fx, fy - 8 * N) + 0.2 * sample(cg, fx, fy - 16 * N) : sample(cg, fx, fy);
-  const dark = (s && s.dark !== undefined ? s.dark : sample(DARK, fx, fy) / 250) * nightAt(ms);
-  const clear = Math.max(0, 1 - cloud / 100), kp = kpAt(ms);
-  const alt = Moon.altitude(new Date(ms), lat, lon), ill = Moon.illumination(new Date(ms)).fraction;
-  const moonBright = alt > 0 ? ill * Math.min(1, Math.sin(alt * Math.PI / 180) * 2.5) : 0;
-  return { ms, cloud, dark, view, score: Math.round(100 * clear * dark * view), kp, good: goodAt(lat, lon), moonAlt: alt, moonIll: ill, moonBright };
-}
-const PERFECT = 15;                         // cloud % that still counts as a perfect sky
-const STEPS = ["Won't see it", 'Long shot', 'Fair', 'Good', 'Exceptional'];
-const ADVICE = {
-  see:   ['Stay home.', "Only if you're already somewhere dark.", 'Worth a short drive.', 'Go to the best spot in your drive time.', 'Drop everything and go.'],
-  photo: ['No shot.', 'Not worth a print-quality trip.', 'Fine for practice. Keep it close.', 'Worth the drive for a keeper.', 'Once-a-season night. Drive to the best spot.']
-};
-function outlook(p, goal = 'see') {
-  const k = Math.max(0, Math.min(9, Math.round(p.kp)));
-  if (NEW) return outlookNew(p, goal, k);
-  const kk = Math.min(9, k + Math.max(0, 3 - p.good));   // where Good starts at Kp 2, each Kp counts one step more
-  const kpf = goal === 'photo' ? [0.1,0.18,0.3,0.5,0.68,0.85,0.95,1,1,1][kk] : [0.2,0.3,0.45,0.65,0.8,0.92,1,1,1,1][kk];
-  const v = goal === 'photo' ? kpf * (p.score / 100) * (1 - 0.45 * p.moonBright)
-    : kpf * Math.max(0, 1 - p.cloud / 100) * (0.5 + 0.5 * p.dark) * (0.5 + 0.5 * p.view) * (1 - 0.2 * p.moonBright);   // clouds and weak aurora decide; light and moon only soften
-  let i = v < 0.12 ? 0 : v < 0.3 ? 1 : v < 0.5 ? 2 : v < 0.72 ? 3 : 4;
-  const fine = p.cloud <= PERFECT;
-  if (k < p.good || (k === p.good && !fine)) i = Math.min(i, 2);   // Good starts at the band's Kp, and right at that Kp only under a perfect sky,
-  else if (goal !== 'photo' && fine && p.dark >= 0.7 && p.view >= 0.5) i = Math.max(i, 3);   // where a bright moon doesn't take it away
-  if (goal !== 'photo') {                   // Exceptional needs strong aurora: Kp 4 and below top out at Good,
-    const perfect = p.cloud <= PERFECT && p.dark >= 0.9 && p.moonBright < 0.25;   // Kp 5-6 need a perfect night, Kp 7+ as scored
-    if (k <= 4 || (k <= 6 && !perfect)) i = Math.min(i, 3);
-  }
-  return { i, word: STEPS[i], advice: ADVICE[goal][i] };
-}
-// Regions farther south need a higher Kp. Good: at least the region's Kp (Edmonton 4, Revelstoke 5) and clear sky
-// at a dark spot with an open view north; below that Kp never better than Fair. Exceptional: one Kp higher on a perfect night.
-function outlookNew(p, goal, k) {
-  const kpf = [0.1, 0.2, 0.3, 0.45, 0.65, 0.8, 0.92, 1][Math.max(0, Math.min(7, k - GOOD + 4))], clear = Math.max(0, 1 - p.cloud / 100);
-  const v = goal === 'photo' ? kpf * (p.score / 100) * (1 - 0.45 * p.moonBright)
-    : kpf * clear * (0.5 + 0.5 * p.dark) * (0.5 + 0.5 * p.view) * (1 - 0.2 * p.moonBright);
-  let i = v < 0.12 ? 0 : v < 0.24 ? 1 : v < 0.5 ? 2 : v < 0.72 ? 3 : 4;
-  const spot = p.cloud < CLEAR && p.dark >= 0.5 && p.view >= 0.5;                                  // a clear, dark hole that opens north
-  const perfect = p.cloud <= 15 && p.dark >= 0.85 && p.view >= 0.7 && p.moonBright < 0.25;
-  if (goal !== 'photo' && k >= GOOD && spot) i = Math.max(i, 3);
-  if (k < GOOD || !spot) i = Math.min(i, 2);
-  if (k <= GOOD || (k <= GOOD + 3 && !perfect)) i = Math.min(i, 3);
-  if (goal !== 'photo' && k > GOOD && perfect) i = 4;
-  return { i, word: STEPS[i], advice: ADVICE[goal][i] };
-}
 const KPC = ['kp-low', 'kp-mid', 'kp-storm', 'kp-big', 'kp-huge'];
 const KPCOL = ['#8FAE97', '#3DDC84', '#FF5FD2', '#A66BFF', '#8A5CFF'];
 const KPWORD = ['quiet', 'active', 'strong', 'very strong', 'extreme'];
@@ -181,10 +84,6 @@ function moonWords(p) {
   return p.moonBright > 0.6 ? `Moon is ${pct}% lit and up, so faint aurora washes out. Strong displays still show.`
     : p.moonBright > 0.25 ? `Moon is ${pct}% lit and low, a little brightening.` : `Moon is up but thin (${pct}% lit).`;
 }
-function milesFrom(la, lo, lat, lon) {
-  const r = Math.PI / 180, a = la * r, b = lat * r, dl = (lon - lo) * r;
-  return Math.acos(Math.min(1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(dl))) * 3958.8;
-}
 const distWords = s => NEW ? `${Math.round(milesFrom(RG.center[0], RG.center[1], s.lat, s.lon) * 1.609344)} km from ${RG.town}` : (a => `${Math.round(milesFrom(...a.at, s.lat, s.lon))} mi from ${a.town}`)(AREAS.find(a => a.id === areaOf(s)));
 const isRough = ms => !!G.roughFrom && ms > Date.parse(G.roughFrom);   // nights that only the coarser model covers
 const nightSlots = n => SL.slice(NIGHTS[n].first, NIGHTS[n].last + 1);
@@ -194,10 +93,6 @@ function bestSlot(n, s) {
   return best;
 }
 function nightKp(n) { let m = 0; for (const sl of nightSlots(n)) m = Math.max(m, kpAt(sl.t)); return m; }
-// highest score first. Computed spots: nearer wins a near tie (one point per 13 km), and in an area that spans
-// two Kp bands a spot whose level isn't reached drops behind
-const worth = (s, p) => p.score - (s.view === undefined ? 0 : milesFrom(...(AREA ? AREAS.find(a => a.id === areaOf(s)).at : RG.center), s.lat, s.lon) * 1.609344 / 13)
-  - (NEW ? 0 : 10 * Math.max(0, p.good - Math.round(p.kp)));
 function kpWords(kp) {
   if (NEW) {
     const d = Math.round(kp) - GOOD, T = RG.town;
@@ -493,7 +388,7 @@ function renderTop() {
   $('moonchip').innerHTML = moonIcon(ill.fraction, ill.phase, alt > 0, mb) + `<span>${mv[0]}</span><em>${mv[1]}</em>`;
   $('hourlabel').innerHTML = esc(hourLabel(ms) + ' · ' + nt.full) + (NEW && Date.now() - Date.parse(G.cloudsIssued) > 30 * H_MS ? ' <em>old cloud data</em>' : isRough(ms) ? ' <em>rough clouds</em>' : '');
   document.querySelectorAll('[data-night]').forEach(b => b.classList.toggle('on', +b.dataset.night === sl.n));
-  const ranked = areaSpots().filter(s => s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
+  const ranked = RT.ranked(ms, AREA);
   const top = ranked[0], o = outlook(top.p);
   $('outlook').innerHTML = `<div class="steps">${STEPS.map((w, i) => `<span class="${i === o.i ? 'on s' + i : ''}">${esc(w)}</span>`).join('')}</div>
     <p><b>${esc(o.word)}.</b> ${esc(o.advice)} Best${AREA ? ' near ' + esc(AREA.town) : ''}: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
@@ -640,8 +535,8 @@ function goDirect() {
     const r = e.data;
     if (r.frames && r.issued >= Date.parse(G.cloudsIssued || 0)) {
       const t = SL.length ? SL[S.slot].t : null;
-      FRAMES = r.frames; G.cloudsIssued = new Date(r.issued).toISOString(); G_UPDATED = direct = Date.now();
-      cloudCache.clear(); overlayCache.clear(); buildTimeline();
+      RT.setFrames(r.frames); G.cloudsIssued = new Date(r.issued).toISOString(); G_UPDATED = direct = Date.now();
+      overlayCache.clear(); buildTimeline();
       if (t !== null) { const i = SL.findIndex(x => x.t >= t); if (i >= 0) S.slot = i; }
       setupSlider(); if (!ready) begin(); else renderAll();
     }
@@ -676,12 +571,12 @@ function regionText() {                     // wording that differs outside Alas
 function begin() { buildRoads(); buildBright(); ready = true; renderAll(); markArea(); Tour.maybeStart(); }
 function start() {
   regionText();
-  const h = location.hash.slice(1); if (['map', 'spots', 'space'].includes(h)) S.tab = h;
+  const h = location.hash.slice(1); if (['map', 'spots', 'space', 'alerts'].includes(h)) S.tab = h;
   const imgC = new Image(); let n = 0;
   const go = () => {
     if (++n < 3) return;
-    try { FRAMES = G.frames && imgC.naturalWidth ? framesFromPng(imgC) : legacyFrames(); } catch (e) { FRAMES = G.clouds ? legacyFrames() : []; }
-    if (!FRAMES.length) { $('outlook').textContent = NEW ? 'Cloud data did not load. Try reloading.' : 'Getting the cloud forecast...'; goDirect(); return; }
+    try { RT.setFrames(G.frames && imgC.naturalWidth ? framesFromPng(imgC) : legacyFrames()); } catch (e) { RT.setFrames(G.clouds ? legacyFrames() : []); }
+    if (!RT.frames().length) { $('outlook').textContent = NEW ? 'Cloud data did not load. Try reloading.' : 'Getting the cloud forecast...'; goDirect(); return; }
     buildTimeline(); setupSlider(); begin(); if (behind() || Q.has('direct')) goDirect();   // ?direct tests the fallback
   };
   imgT.onload = imgL.onload = imgC.onload = go; imgC.onerror = go;

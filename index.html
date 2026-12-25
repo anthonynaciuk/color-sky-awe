@@ -61,9 +61,30 @@
       </div>
     </section>
 
+    <section class="view" id="v-alerts" hidden>
+      <div class="panel">
+        <h2>Alerts</h2>
+        <h3>Where</h3><div class="seg wrap" id="al-place" role="group" aria-label="Place"></div>
+        <h3>Rating</h3><div class="seg full" id="al-rating" role="group" aria-label="Rating"></div>
+        <h3>Kp</h3><div class="seg full" id="al-kp" role="group" aria-label="Kp level"></div>
+        <div class="saybox"><b id="al-say"></b><small id="al-eg"></small></div>
+        <div id="al-how">
+          <h3>Get it on your phone</h3>
+          <ol>
+            <li>Install ntfy. It's free, with no account: <a href="https://apps.apple.com/us/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a> or <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a>.</li>
+            <li><span id="al-step"></span>
+              <div class="topic"><code id="al-topic"></code><button id="al-copy">Copy</button><a id="al-open" target="_blank" rel="noopener">Open</a></div></li>
+            <li>Allow notifications when it asks.</li>
+          </ol>
+          <p class="muted">Changing your pick gives you a new name. Remove the old one in ntfy, or you get both.</p>
+          <p class="muted">These names are public. Anyone who knows one can read it or post to it, so a fake is possible. Real alerts only open this app. Don't send a test from ntfy: everyone on that name gets it. ntfy is a separate service with its own <a href="https://docs.ntfy.sh/terms/" target="_blank" rel="noopener">terms</a> and <a href="https://docs.ntfy.sh/privacy/" target="_blank" rel="noopener">privacy policy</a>.</p>
+        </div>
+      </div>
+    </section>
+
   </main><div id="sbar" aria-hidden="true"></div></div>
   <nav class="tabs">
-    <button data-tab="map">Map</button><button data-tab="spots">Spots</button><button data-tab="space">Space weather</button>
+    <button data-tab="map">Map</button><button data-tab="spots">Spots</button><button data-tab="space">Space weather</button><button data-tab="alerts">Alerts</button>
   </nav>
 </div>
 <div id="sheet" hidden><div class="sheetin"><button id="sheetclose">Close</button><div id="sheetbody"></div></div></div>
