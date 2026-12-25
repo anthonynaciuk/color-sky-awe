@@ -151,7 +151,7 @@ function news(D, c, now) {
     const q = cause(talk, now);
     const landed = q.cme && q.cme.from <= now && out.some(x => x.hit);
     if (q.cme && !landed) out.push({ b: q.cme.soft ? 'A solar eruption might reach Earth' : 'A solar eruption is due to reach Earth', s: `Around ${wd(q.cme.from)}.${q.cme.soft ? " NOAA isn't sure of it." : ''}` });
-    if (q.hole) out.push(q.hole.on ? { b: 'Fast solar wind from a coronal hole', s: `Feeding the aurora now.${q.hole.end ? ` NOAA expects it through ${wd(q.hole.end)}.` : ''}` }
+    if (q.hole) out.push(q.hole.on ? { b: 'Fast solar wind from a coronal hole', s: `Passing Earth now.${q.hole.end ? ` NOAA expects it through ${wd(q.hole.end)}.` : ''}` }
       : { b: 'Fast solar wind is coming', s: `Around ${wd(q.hole.from)}, from a coronal hole. Aurora usually picks up with it.` });
     if (!q.cme && q.none) out.push({ b: 'No new eruption aimed at Earth', s: "As of NOAA's last forecast." });
   }
