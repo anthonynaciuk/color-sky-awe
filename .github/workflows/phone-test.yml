@@ -1,0 +1,24 @@
+name: Phone test (one fake alert)
+
+# "find" only reads: it lists the recent messages of every alert topic of one place, to see which one a phone was tried with.
+# "send" posts ONE message, marked Test, to one real topic. It does not touch the alert log, so tonight's real alert still goes out.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { type: choice, options: [find, send], default: find }
+      place: { description: 'Place, such as anchorage', default: anchorage }
+      pick: { description: 'For send: the end of the topic name, such as good or kp4', default: '' }
+      text: { description: 'For send: what comes after "Test: "', default: 'Kp 4 tonight.' }
+
+permissions:
+  contents: read
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { MODE: '${{ inputs.mode }}', PLACE: '${{ inputs.place }}', PICK: '${{ inputs.pick }}', TEXT: '${{ inputs.text }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - run: node tools/phone_test.js

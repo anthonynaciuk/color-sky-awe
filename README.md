@@ -44,7 +44,7 @@ One short phone alert around 4 PM Alaska time through ntfy.sh, a free notificati
 - Never twice: each alert is written to sent.json on the branch alert-log before it is sent. Don't delete that branch, without it nothing is sent.
 - Topics are public. Anyone who knows the name can read it or post to it. Reserving names needs a paid ntfy plan.
 - ntfy's free limits: 250 messages a day per internet address, a burst of 60, then one per 5 seconds.
-- Test with alerts-test.yml (made-up night, throwaway topics).
+- Test with alerts-test.yml (made-up night, throwaway topics). phone-test.yml sends one message marked Test to one real topic, outside the log.
 
 ## Live solar wind and news
 
