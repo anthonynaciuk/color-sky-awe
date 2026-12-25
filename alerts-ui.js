@@ -6,10 +6,7 @@ const PL = A.places(RS), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.ch
 const android = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 let P = { rating: 'good', kp: 0 }, picked = false;
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && PL.some(p => p.id === s.place) && (s.rating === '' || A.RATINGS[s.rating]) && (!s.kp || A.KPS.includes(s.kp))) { P = s; picked = true; } } catch (e) {}
-function here() {                           // until they pick one: the area on the map
-  let a = null; if (window.REGION.areas) try { a = localStorage.getItem('aurora.area.v1'); } catch (e) {}
-  return (PL.find(p => p.region === window.REGION.id && p.id === a) || PL.find(p => p.region === window.REGION.id)).id;
-}
+const here = () => (PL.find(p => p.region === window.REGION.id && p.id === window.areaNow()) || PL.find(p => p.region === window.REGION.id)).id;   // until they pick one: the area on the map
 const btn = (k, v, label, on) => `<button data-al-${k}="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(label)}</button>`;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 function when(p) {                          // 4 PM in Alaska, on the clock of that place
@@ -33,7 +30,7 @@ function render() {
   $('al-topic').textContent = t; $('al-copy').textContent = 'Copy';
   $('al-open').hidden = ios; $('al-open').href = android ? `ntfy://ntfy.sh/${t}?display=${encodeURIComponent('Aurora ' + p.town)}` : `https://ntfy.sh/${t}`;
   $('al-open').textContent = android ? 'Open in ntfy' : 'Open in browser';
-  $('al-step').textContent = android ? 'Tap Open in ntfy. That subscribes you.' : ios ? 'Copy this name. In ntfy tap +, paste it, and subscribe.' : 'On an iPhone, tap + in ntfy and paste this name. On Android, open this page there.';
+  $('al-step').textContent = android ? 'Tap Open in ntfy. That subscribes you.' : ios ? 'Copy this name. In ntfy tap +, paste it, and subscribe.' : 'On an iPhone, tap + in ntfy and paste this name. On Android, open this page on the phone.';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-al-place],[data-al-rating],[data-al-kp],#al-copy,[data-tab="alerts"]'); if (!b) return;

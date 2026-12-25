@@ -39,6 +39,7 @@ if (AREAS) {
   let k = Q.get('area'); try { k ||= localStorage.getItem(AKEY); } catch (e) {}
   AREA = AREAS.find(a => a.id === k) || AREAS[0];
 }
+window.areaNow = () => AREA && AREA.id;     // for the Alerts tab
 const HERE = () => AREA || RG;              // town, center
 const areaSpots = () => AREA ? SPOTS.filter(s => areaOf(s) === AREA.id) : SPOTS;
 // ---------- ratings (rate.js, shared with the alerts) ----------
