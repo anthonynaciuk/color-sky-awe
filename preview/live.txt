@@ -1,0 +1,33 @@
+28 {"2>2":11,"1>2":1,"2>1":1,"1>1":9,"3>3":4,"0>0":2}
+anchorage | 2 | Long shot | Skilak Lake Road | 46 | Fair | 21 mi N of Trapper Creek | 16 | 2
+anchorage | 3 | Fair | Talkeetna riverfront | 32 | Long shot | 4 mi NE of Willow | 27 | 2
+/tmp/m
+Anchorage: Fair at best, Kp up to 3, clearest spot 23% cloud, 0 of 20 picks qualify
+Denali: Fair at best, Kp up to 3, clearest spot 25% cloud, 0 of 20 picks qualify
+Fairbanks: Good at best, Kp up to 3, clearest spot 21% cloud, 1 of 20 picks qualify
+Glennallen: Fair at best, Kp up to 3, clearest spot 20% cloud, 0 of 20 picks qualify
+Valdez: Long shot at best, Kp up to 3, clearest spot 45% cloud, 0 of 20 picks qualify
+Revelstoke: Long shot at best, Kp up to 3, clearest spot 16% cloud, 0 of 20 picks qualify
+Edmonton: Fair at best, Kp up to 3, clearest spot 0% cloud, 0 of 20 picks qualify
+anchorage: 
+denali: 
+fairbanks: Good tonight.
+glennallen: 
+valdez: 
+revelstoke: 
+edmonton: 
+/tmp/n
+Anchorage: Fair at best, Kp up to 3, clearest spot 22% cloud, 0 of 20 picks qualify
+Denali: Fair at best, Kp up to 3, clearest spot 24% cloud, 0 of 20 picks qualify
+Fairbanks: Good at best, Kp up to 3, clearest spot 21% cloud, 1 of 20 picks qualify
+Glennallen: Fair at best, Kp up to 3, clearest spot 20% cloud, 0 of 20 picks qualify
+Valdez: Long shot at best, Kp up to 3, clearest spot 43% cloud, 0 of 20 picks qualify
+Revelstoke: Long shot at best, Kp up to 3, clearest spot 16% cloud, 0 of 20 picks qualify
+Edmonton: Fair at best, Kp up to 3, clearest spot 0% cloud, 0 of 20 picks qualify
+anchorage: 
+denali: 
+fairbanks: Good tonight.
+glennallen: 
+valdez: 
+revelstoke: 
+edmonton: 
