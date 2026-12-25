@@ -268,7 +268,7 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
   pins = []; townPins = []; let pulsing = false;
-  const boxes = [{ x: cw - 56, y: 0, w: 56, h: 100 }];             // zoom buttons
+  const boxes = [{ x: cw - 56, y: 0, w: 56, h: 142 }];             // zoom buttons
   const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   const ranked = SPOTS.map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
   const shown = [], wide = !NEW && view.s < ref();

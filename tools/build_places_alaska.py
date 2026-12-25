@@ -1,3 +1,4 @@
+# Its spots are replaced by tools/build_spots_alaska.py; the roads and towns are still from here.
 # Adds computed viewing spots, roads and towns to Alaska's data/places.js for everything outside the first Southcentral box.
 # The hand-picked spots, roads and towns inside that box stay as they are. Same method as build_places.py: public places
 # on OpenStreetMap near a road that is plowed in winter, rated by darkness (half the whole sky, half the glow to the north)

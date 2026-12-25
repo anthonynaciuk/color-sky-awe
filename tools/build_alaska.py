@@ -1,3 +1,4 @@
+# The light and darkness parts are now made by tools/build_dark_alaska.py, which knows about mountains; run this one with "terrain" only.
 # Builds the map pictures and the darkness grid for Alaska: data/terrain.webp, data/light.webp, and grid, bbox and dark in data/grids.js.
 # The map is the first pilot's box (59.4 to 62.8 N, 151.8 to 147.25 W) doubled to the north and to the east, at the same detail.
 # Same recipe as tools/process.py (terrain) and the first light layer. The NASA pictures come from GIBS WMS (see tools/build_light.py),
