@@ -1,11 +1,18 @@
-go('kp=4');shot('01map')
-g.evaluate("window.__t=performance.now()");
-r=g.evaluate("()=>{const c=document.getElementById('map').getBoundingClientRect();return [c.x,c.y,c.width,c.height]}");log.append(r)
-go('kp=4&here=61.32,-149.567');g.click('#locate');g.wait_for_timeout(1500);shot('02locate')
-go('kp=4&here=62.323,-150.113','spots');g.click('[data-order=near]');g.wait_for_timeout(1200);shot('03near')
-g.click('#spotlist .card');g.wait_for_timeout(400);shot('04sheet')
-go('sim=clear&kp=5','spots');shot('05best')
-g.evaluate("document.getElementById('main').scrollTop=99999");g.wait_for_timeout(300);shot('06key')
-go('kp=5&region=revelstoke&here=50.998,-118.196');g.click('#locate');g.wait_for_timeout(1200);shot('07rev')
-go('kp=4&region=edmonton&here=53.546,-113.494','spots');g.click('[data-order=near]');g.wait_for_timeout(1200);shot('08edm')
-go('kp=4&region=alaska&here=40,-100','spots');g.click('[data-order=near]');g.wait_for_timeout(800);shot('09out')
+def tap(name):
+  p=g.evaluate("""n=>{const c=document.getElementById('map').getBoundingClientRect();return window.__tp?null:[c.x,c.y,c.width,c.height]}""",name);return p
+go('kp=4&area=anchorage')
+b=g.evaluate("()=>{const c=document.getElementById('map').getBoundingClientRect();return [c.x,c.y,c.width,c.height]}")
+# tap the word Anchorage, found on the first pictures at about (139,460) of 390 wide
+g.touchscreen.tap(139,461);g.wait_for_timeout(1200);shot('01town')
+g.touchscreen.tap(125,342);g.wait_for_timeout(900);shot('02willow')
+g.click('#strip .go');g.wait_for_timeout(500);shot('03sheet')
+go('kp=4&here=62.323,-150.113','spots');g.click('[data-order=near]');g.wait_for_timeout(1200);shot('04near')
+go('sim=cloudy&kp=5&here=61.217,-149.89');g.click('#locate');g.wait_for_timeout(1200);shot('05cloudy')
+go('kp=3&area=fairbanks');shot('06fbx')
+go('sim=clear&kp=6&area=valdez');shot('07valdez')
+go('','space');shot('08space')
+c2=b_=None
+g.evaluate("localStorage.removeItem('aurora.tour.v1')")
+go('kp=4');g.click('#help');g.wait_for_timeout(300)
+for i in range(7): g.click('#tour .next');g.wait_for_timeout(250)
+shot('09tour');g.click('#tour .next');g.wait_for_timeout(300);shot('10tour2')

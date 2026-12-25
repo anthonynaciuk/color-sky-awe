@@ -11,6 +11,9 @@ yy, xx = np.mgrid[.5:H:2, .5:W:2]; d, g = sky.at(xx.ravel(), yy.ravel()); d, g =
 f = root + '/data/grids.js'; s = open(f).read(); G = json.loads(s[s.index('=') + 1:].strip().rstrip(';')); gw, gh = G['grid']['w'], G['grid']['h']
 dark = np.asarray(Image.fromarray(d.astype(np.float32)).resize((gw, gh), Image.BOX))
 G['dark'] = base64.b64encode(np.round(np.clip(dark, 0, 1) * 250).astype(np.uint8).tobytes()).decode()
+# a map cell is 2.5 km wide, wider than a small town: keep the darkness in the middle of each settlement on its own
+C = [(e['c'][0], e['c'][1]) for e in json.load(gzip.open(raw + '/pois.json.gz')) if e['t'].get('place') in ('city', 'town', 'village', 'hamlet') and e['t'].get('name')]
+t, _ = sky.at(*pix([c[0] for c in C], [c[1] for c in C])); G['towns'] = [[round(la, 3), round(lo, 3), round(float(v), 2)] for (la, lo), v in zip(C, t) if v < .9]
 open(f, 'w').write('window.GRIDS=' + json.dumps(G, separators=(',', ':')) + ';\n')
 # the picture: sky glow, plus a soft spot on each town's own lights (same look as before)
 lg = np.log10(np.maximum(np.asarray(Image.fromarray(g.astype(np.float32)).resize((W, H), Image.BILINEAR)), 1e-7)); lo, hi = math.log10(0.0015), math.log10(0.5)

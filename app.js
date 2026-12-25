@@ -453,8 +453,13 @@ function renderSpots() {
 // ---------- you, or a town: how it is there, and the nearest place that is darker ----------
 const inMap = (la, lo) => { const [x, y] = merc(la, lo); return x > 0 && x < 1 && y > 0 && y < 1; };
 const bestHere = n => { let b = null; for (const sl of nightSlots(n)) { const p = pointAt(sl.t, ...ME.at); if (!b || p.score > b.score || !p.score && p.cloud < b.cloud) b = p; } return b.ms; };
+function hereDark(la, lo) {                 // darkness where someone stands: the map's cell, or the town they are in when that is brighter
+  const [x, y] = merc(la, lo); let d = sample(DARK, x, y) / 250;
+  for (const [a, b, v] of G.towns || []) { const k = Near.km(la, lo, a, b); if (k < 2.5) d = Math.min(d, v + (1 - v) * (1 - Math.exp(-((k / 1.2) ** 2)))); }
+  return d;
+}
 function strip(name, la, lo, D, ms) {
-  const p = pointAt(ms, la, lo), k = Math.round(p.kp), here = p.dark;
+  const p = pointAt(ms, la, lo, { dark: hereDark(la, lo) }), k = Math.round(p.kp), here = p.dark;
   const word = nightAt(ms) < 0.6 ? 'Twilight' : p.cloud >= 60 ? 'Cloudy' : k < p.good ? 'Faint, if any' : here < 0.2 ? 'Bright ones may show' : 'You might see it here';
   // darker: clearly less light, and not under much more cloud. The quickest to reach wins.
   const far = s => { const d = D.get(s.id); return d.min ?? d.km / 0.8; };
