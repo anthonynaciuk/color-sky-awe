@@ -1,4 +1,4 @@
-# Branch-only helper: saves samples of the NOAA feeds so the space weather page can be tested against real files. Not for main.
+# Branch-only helper: saves samples of the NOAA texts so the space weather page can be tested against real files. Not for main.
 name: Feeds check
 on:
   push:
@@ -12,13 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: |
-          mkdir -p samples/old; cd samples/old
-          F=https://ftp.swpc.noaa.gov/pub
-          for d in forecasts/ forecasts/discussion/ forecasts/three_day/ alerts/ warehouse/ lists/ lists/ace2/ ; do echo "== $d"; curl -sS -m 20 $F/$d | grep -oE 'href="[^"?]+"' | sed 's/href=//;s/"//g' > l.txt; wc -l < l.txt; head -4 l.txt; tail -4 l.txt; done 2>&1 | tee listing.txt
-          curl -sS -m 20 $F/forecasts/discussion/ | grep -oE 'href="[^"?/]+\.txt"' | sed 's/href=//;s/"//g' > d.txt || true
-          mkdir -p disc; (cd disc; tail -70 ../d.txt | xargs -P 8 -I{} curl -sS -m 20 -O $F/forecasts/discussion/{} ) || true
-          for y in 20240510 20240511 20241010; do for k in mag swepam; do curl -sS -m 20 -f -O $F/lists/ace2/${y}_ace_${k}_1m.txt || true; done; done
-          for a in archive_20240510.html archive_20240509.html; do curl -sS -m 20 -f -O $F/alerts/$a || true; done
-          ls | head -50; ls disc | wc -l
+          mkdir -p samples/disc; cd samples/disc
+          for v in $(seq 1 13); do curl -sS -m 15 -A 'color-sky-awe-pilot/1.0' -o d$v.html "https://forecast.weather.gov/product.php?site=MHX&issuedby=DIS&product=DAY&format=txt&version=$v&glossary=0" & done; wait; ls -la
           cd ../..; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add samples; git commit -qm "Feed samples [skip ci]"; git push
+          git add samples; git commit -qm "Discussion samples [skip ci]"; git push
