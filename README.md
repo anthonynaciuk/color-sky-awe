@@ -6,6 +6,7 @@ Files
 - index.html, style.css: layout and look (map style 12: weighted cloud hatching, blue clear-pocket outlines, yellow light glow on black terrain).
 - app.js: everything the app does: scores, 5-step outlook, map drawing, hour slider, spot sheet, space weather.
 - boot.js: picks the region and loads its data. tour.js: first-time walkthrough. moon.js: moon phase and height (SunCalc formulas, BSD license).
+- sun.js, sun.css: top of the Space weather page, see Live solar wind and news.
 - nws.js: web worker that reads the NWS cloud forecast (GRIB2) straight from NOAA's public AWS copy, see Fresh data.
 - data/grids.js: Alaska's grid size, map bounds, cloud frame times and the darkness grid (base64 bytes).
 - data/clouds.png: NWS cloud cover frames, 200x332 each, stacked top to bottom (written by the refresh).
@@ -32,6 +33,14 @@ Goal: data from just before 4 AM and 4 PM Alaska time, every day. GitHub starts 
 3. If both miss, the app sees that its Alaska data is from before the last 4 o'clock and reads the clouds straight from NOAA (nws.js, about 5 MB). Kp is always read live. Revelstoke and Edmonton have no such fallback.
 Test it: run on-time.yml by hand with test_minutes, or open the app with ?direct.
 If a source is down, the clouds that are already online stay up with their own age. All US data is public domain, fine for commercial use.
+
+## Live solar wind and news
+
+sun.js reads everything in the browser from NOAA's Space Weather Prediction Center (services.swpc.noaa.gov, public domain, no key). About 10 KB per visit, solar wind every 2 minutes, news every 10. It never changes a rating.
+- Right now: products/geospace/propagated-solar-wind-1-hour.json has the last hour measured upstream and when each minute reaches Earth. Strength is the Kp that wind can drive, Newell et al. 2008: 0.05 + 2.244e-4 v^(4/3) B^(2/3) sin^(8/3)(clock angle / 2) + 2.844e-6 n^(1/2) v^2. "Enough" is within 0.5 of the Kp where Good starts there. A change of 0.7 between what is landing and what is on its way is "picking up" or "easing off". No call when the reading is over 20 minutes old.
+- It only says go look when the sun is 6 degrees or more below the horizon and the clearest spot has under 60% cloud.
+- News: storm warnings, watches and sudden impulses from products/alerts.json, coronal hole streams and eruptions from fixed rules over text/discussion.txt, flares M1 and up, and the next Kp 4+ day in the 27-day outlook. What the rules can't read is left out, and NOAA's own text is one tap away.
+- Test it: ?sun=quiet, short, rising, active, storm, easing, stale or dead (labeled as sample data).
 
 ## Regions
 

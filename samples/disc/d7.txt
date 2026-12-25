@@ -1,0 +1,114 @@
+:Product: Forecast Discussion
+:Issued: 2026 Dec 22 0030 UTC
+# Prepared by the US Dept. of Commerce, NOAA, Space Weather Prediction Center
+# Product description and SWPC contact on the Web
+# http://www.swpc.noaa.gov/wwire.html
+#
+#             Forecast Discussion
+#
+Solar Activity
+
+.24 hr Summary...
+Solar activity was at very low levels. Region 4592 (N17, L=349) decayed
+to plage. Region 4593 (S16W23, Cri/beta) underwent minor development,
+gaining additional spots a rudimentary penumbra, but remained quiet with
+only B-level flare enhancements.
+
+A filament eruption, roughly centered near N28W44, was observed in GONG
+H-alpha imagery beginning at approximately 21/1430 UTC. The resulting
+relatively slow CME was then first observed in LASCO C2 coronagraph
+imagery around 21/1636 UTC. Initial analysis based upon source location
+alone suggests a glancing blow to Earth at best with an arrival window
+of early 25 Dec to early 26 Dec. However, official modeling of this
+event is ongoing as of the time of this writing.
+
+.Forecast...
+Solar activity is expected to remain at very low levels with a slight
+chance for isolated C-class flare activity through 24 Dec.
+
+Energetic Particle
+
+.24 hr Summary...
+The greater than 2 MeV electron flux remained at normal to moderate
+levels and the greater than 10 MeV proton flux remained at background
+levels.
+
+.Forecast...
+The greater than 2 MeV electron flux is expected to remain at normal to
+moderate levels through 24 Dec. The greater than 10 MeV proton flux is
+expected to remain at background levels through 24 Dec.
+
+Solar Wind
+
+.24 hr Summary...
+The solar wind environment was slightly disturbed, possibly indicating
+weak CME influences from an event that left the Sun on 17 Dec. Total
+field rose to 9 nT before ending the period at 1-2 nT. The Bz component
+underwent a few southward deflections reaching -5 to -7 nT, but was
+otherwise near neutral or northward. Solar wind speeds ranged ~330-385
+km/s and phi was variable.
+
+.Forecast...
+Lingering disturbances are likely during the early periods of 22 Oct
+before ambient-like conditions prevail and continue through most of 23
+Dec. There is an outside chance for glancing influences from a CME that
+left the Sun on 19 Dec by late 23 Dec into 24 Dec. More significant
+enhancements are expected by late on 24 Dec due to recurring positive
+polarity CH HSS influences with the possibility of added weak CME
+effects pending the results of the aforementioned modeling of 21 Dec
+filament eruption.
+
+Geospace
+
+.24 hr Summary...
+Geomagnetic field activity was at quiet levels.
+
+.Forecast...
+Early unsettled periods are likely on 22 Dec before giving way to
+predominantly quiet conditions through late on 23 Dec when unsettled
+periods become possible once again. Unsettled to active levels, with a
+chance for G1 (Minor) geomagnetic storm periods, are expected on 24 Dec
+due to positive polarity CH HSS effects and possible weak CME influences
+from the 21 Dec filament eruption.
+
+
+
+
+                
+            
+                                
+    
+        
+    
+    
+        
+            US Dept of Commerce
+            National Oceanic and Atmospheric Administration
+            National Weather Service
+                        1325 East West Highway
+                        Silver Spring, MD 20910
+            Comments? Questions? Please Contact Us.
+        
+    
+    
+        
+            Disclaimer
+            Information Quality
+            Help
+            Glossary
+        
+    
+    
+        
+            Privacy Policy
+            Freedom of Information Act (FOIA)
+            About Us
+            Career Opportunities
+        
+    
+
+
+            
+        
+    
+

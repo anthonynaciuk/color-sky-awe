@@ -565,6 +565,13 @@ function renderSpace() {
   $('kpsrc').textContent = (KP.live ? 'Kp live from NOAA SWPC, ' : 'Kp from NOAA SWPC, ') + ak(KP.fetched) + ' ' + (NEW ? RG.tzName : 'Alaska time') + '.' +
     (G.cloudsIssued ? (NEW ? ' Clouds: Environment Canada forecast from ' : ' Clouds: National Weather Service forecast issued ') + ak(G.cloudsIssued) + '.' : '') + ' Data refreshes by 4 AM and 4 PM Alaska time, and a few times in between.';
   renderFresh();
+  if (window.Sun) Sun.show($('sun'), S.tab === 'space', { town: HERE().town, need: areaGood(), at: AREA ? AREA.at : RG.center, tz: TZ, kp: KPR, sky: skyNow });   // sun.js: live solar wind and news, never touches a rating
+}
+function skyNow(ms) {                       // the clearest spot of the area now, null when the cloud forecast doesn't cover it
+  ms = Math.floor(ms / 6e5) * 6e5;
+  if (!FRAMES.length || ms > FRAMES[FRAMES.length - 1].t) return null;
+  const b = areaSpots().filter(s => s.id !== 'anchorage').map(s => ({ s, c: pointAt(ms, s.lat, s.lon, s).cloud })).reduce((a, x) => (x.c < a.c ? x : a));
+  return { cloud: b.c, name: b.s.name.split(',')[0] };
 }
 function renderAll() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
