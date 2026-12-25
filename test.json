@@ -1,21 +1,21 @@
 {
  "2026-12-24 cstest-q7x3m": {
   "anchorage": {
-   "cstest-q7x3m-anchorage-good": "sending",
-   "cstest-q7x3m-anchorage-exceptional": "sending",
-   "cstest-q7x3m-anchorage-kp4": "sending",
-   "cstest-q7x3m-anchorage-kp5": "sending",
-   "cstest-q7x3m-anchorage-good-kp4": "sending",
-   "cstest-q7x3m-anchorage-good-kp5": "sending",
-   "cstest-q7x3m-anchorage-exceptional-kp4": "sending",
-   "cstest-q7x3m-anchorage-exceptional-kp5": "sending"
+   "cstest-q7x3m-anchorage-good": "sent",
+   "cstest-q7x3m-anchorage-exceptional": "sent",
+   "cstest-q7x3m-anchorage-kp4": "sent",
+   "cstest-q7x3m-anchorage-kp5": "sent",
+   "cstest-q7x3m-anchorage-good-kp4": "sent",
+   "cstest-q7x3m-anchorage-good-kp5": "sent",
+   "cstest-q7x3m-anchorage-exceptional-kp4": "sent",
+   "cstest-q7x3m-anchorage-exceptional-kp5": "sent"
   },
   "revelstoke": {
-   "cstest-q7x3m-revelstoke-good": "sending",
-   "cstest-q7x3m-revelstoke-kp4": "sending",
-   "cstest-q7x3m-revelstoke-kp5": "sending",
-   "cstest-q7x3m-revelstoke-good-kp4": "sending",
-   "cstest-q7x3m-revelstoke-good-kp5": "sending"
+   "cstest-q7x3m-revelstoke-good": "sent",
+   "cstest-q7x3m-revelstoke-kp4": "sent",
+   "cstest-q7x3m-revelstoke-kp5": "sent",
+   "cstest-q7x3m-revelstoke-good-kp4": "sent",
+   "cstest-q7x3m-revelstoke-good-kp5": "sent"
   }
  }
 }
