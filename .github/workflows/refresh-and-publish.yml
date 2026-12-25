@@ -7,6 +7,14 @@ on:
     # In-between refreshes. GitHub drops most of these (a run every 5 to 8 hours in practice); on-time.yml aims for 4 AM and 4 PM
     - cron: '7,27,47 * * * *'
   workflow_dispatch:
+    inputs:
+      test_topic:
+        description: Test the phone alerts with a made-up night on throwaway topics (prefix cstest-...). Leave empty otherwise
+        default: ''
+
+env:
+  TEST_TOPIC: ${{ inputs.test_topic }}
+  SIM: '{"cloud":80,"kp":4}'   # only used with TEST_TOPIC
 
 permissions:
   contents: read

@@ -10,6 +10,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = req
 const H = 3600e3, SITE = 'https://anthonynaciuk.github.io/color-sky-awe/', NTFY = 'https://ntfy.sh/';
 const OPEN = 15 * 60 + 50, CLOSE = 19 * 60;                      // minutes of the day in Anchorage
 const TEST = process.env.TEST_TOPIC || '', SIM = TEST && process.env.SIM ? JSON.parse(process.env.SIM) : {};
+if (TEST && !/^cstest-[\w-]{4,}$/.test(TEST)) throw new Error('a test topic must start with cstest-');
 const say = (...a) => console.log(...a);
 
 function alaska(ms) {                                            // {day: '2026-12-25', min: minutes since midnight} in Anchorage

@@ -162,5 +162,5 @@ a{color:var(--acc)}
 .seg.wrap{display:flex;flex-wrap:wrap;border:0;gap:6px;border-radius:0;overflow:visible}.seg.wrap button{border:1px solid var(--line);border-radius:5px}
 .saybox{border:1px solid var(--line);border-radius:6px;padding:9px 10px;display:grid;gap:3px}.saybox b{font-weight:500;font-size:13px}.saybox small{color:var(--mut);font-size:12px}.saybox small:empty{display:none}
 #al-how{display:grid;gap:10px}#al-how ol{margin:0;padding-left:18px;font-size:13px;display:grid;gap:8px}#al-how li::marker{color:var(--mut)}
-.topic{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.topic code{flex:1 1 200px;font:500 12.5px ui-monospace,Menlo,Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere;user-select:all}
+.topic{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}.topic code{flex:1 1 200px;font:500 12.5px ui-monospace,Menlo,Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:5px;overflow-wrap:anywhere;user-select:all}
 .topic button,.topic a{font-size:12px;padding:8px 12px;border:1px solid var(--acc);border-radius:5px;color:var(--acc);text-decoration:none}
