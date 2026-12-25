@@ -1,5 +1,5 @@
 go('kp=4&here=61.217,-149.89','spots');g.click('[data-order=near]');g.wait_for_timeout(1200);shot('01anc')
-g.click('[data-order=best]');g.wait_for_timeout(200);g.click('[data-area=valdez]');g.wait_for_timeout(300);shot('02valdez')
+g.click('[data-order=best]');g.wait_for_timeout(200);g.click('#areas2 [data-area=valdez]');g.wait_for_timeout(300);shot('02valdez')
 go('kp=4&here=60.11,-149.44');g.click('#locate');g.wait_for_timeout(1000);g.touchscreen.tap(200,820);shot('03seward')
 g.click('#zin');g.click('#zin');g.wait_for_timeout(500);shot('04zoom')
 go('kp=4','alerts');shot('05alerts')
