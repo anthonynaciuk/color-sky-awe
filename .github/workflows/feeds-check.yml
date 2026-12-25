@@ -1,0 +1,26 @@
+# Branch-only helper: saves samples of the NOAA feeds so the space weather page can be tested against real files. Not for main.
+name: Feeds check
+on:
+  push:
+    branches: [solar-feeds-check]
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          mkdir -p samples; cd samples
+          B=https://services.swpc.noaa.gov
+          for p in json/rtsw/rtsw_mag_1m.json json/rtsw/rtsw_wind_1m.json products/geospace/propagated-solar-wind-1-hour.json products/geospace/propagated-solar-wind.json products/summary/solar-wind-speed.json products/summary/solar-wind-mag-field.json products/noaa-scales.json products/alerts.json products/noaa-planetary-k-index-forecast.json text/3-day-forecast.txt text/discussion.txt text/aurora-nowcast-hemi-power.txt text/27-day-outlook.txt json/planetary_k_index_1m.json json/goes/primary/xray-flares-latest.json json/goes/primary/xray-flares-7-day.json json/edited_events.json json/enlil_time_series.json; do
+            f=$(basename $p)
+            z=$(curl -sS -m 60 -H 'Origin: https://anthonynaciuk.github.io' -H 'Accept-Encoding: gzip' -D h.txt -o z.bin -w '%{http_code} %{size_download}' $B/$p)
+            curl -sS -m 60 -o "$f" $B/$p || true
+            echo "$p | $z gz | $(stat -c %s "$f") raw | $(grep -iE '^(access-control|content-encoding|last-modified|cache-control|accept-ranges)' h.txt | tr -d '\r' | paste -sd';')" | tee -a summary.txt
+          done
+          rm -f z.bin h.txt; date -u >> summary.txt
+          for f in rtsw_mag_1m.json rtsw_wind_1m.json enlil_time_series.json; do head -c 6000 $f > $f.head; tail -c 1500 $f > $f.tail; done
+          gzip -9 -f rtsw_mag_1m.json rtsw_wind_1m.json enlil_time_series.json || true
+          cd ..; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add samples; git commit -qm "Feed samples [skip ci]"; git push
