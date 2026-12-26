@@ -125,7 +125,7 @@ const worth = (s, p) => p.score - (s.view === undefined ? 0 : milesFrom(...(AREA
   - (NEW ? 0 : 10 * Math.max(0, p.good - Math.round(p.kp)));
 // every spot of an area (or of the whole region) at one hour, best first. The first one carries the verdict on top of the app.
 const ranked = (ms, area) => SPOTS.filter(s => (!area || areaOf(s) === area.id) && s.id !== 'anchorage').map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
-return { DARK, CLEAR, setFrames: f => { FRAMES = f; cloudCache.clear(); }, frames: () => FRAMES, goodAt, cloudAt, sample, merc, timeline, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth, ranked };
+return { DARK, CLEAR, PERFECT, setFrames: f => { FRAMES = f; cloudCache.clear(); }, frames: () => FRAMES, goodAt, cloudAt, sample, merc, timeline, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth, ranked };
 };
 
 // ---------- alerts: what people can pick, the ntfy topic for each pick, and what an alert says ----------

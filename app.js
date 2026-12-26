@@ -44,7 +44,7 @@ const HERE = () => AREA || RG;              // town, center
 const areaSpots = () => AREA ? SPOTS.filter(s => areaOf(s) === AREA.id) : SPOTS;
 // ---------- ratings (rate.js, shared with the alerts) ----------
 const RT = window.Rater(RG, G, window.KP, SPOTS, Moon, { cloud: CLO, kp: KPO });
-const { DARK, CLEAR, goodAt, cloudAt, sample, merc, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth } = RT;
+const { DARK, CLEAR, PERFECT, goodAt, cloudAt, sample, merc, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth } = RT;
 
 // ---------- cloud frames ----------
 const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -411,7 +411,7 @@ function renderTop() {
   else if (NEW && Math.round(kph) < GOOD) { pr = `<b>Main problem: aurora too weak here</b> (Kp ${Math.round(kph)}). ${esc(RG.town)} needs about Kp ${GOOD}.`; cls = 'bad'; }
   else if (!NEW && Math.round(kph) < top.p.good) { pr = Math.round(kph) <= 2 ? `<b>Main problem: quiet aurora</b> (Kp ${Math.round(kph)}). ${top.p.good < 4 ? esc(AREA.town) + ' needs Kp ' + top.p.good + '.' : "Clear sky alone won't show much."}` : `<b>Main problem: aurora a bit weak</b> (Kp ${Math.round(kph)}). Good starts at Kp ${top.p.good} here.`; cls = 'bad'; }
   else if (cmin >= CLEAR) { pr = `<b>Some cloud.</b> Clearest: ${esc(clearest.s.name.split(',')[0])}, ${Math.round(clearest.p.cloud)}%. ${notes.length > 1 ? notes[0] + ' too.' : ''}`; cls = 'ok'; }
-  else { pr = `<b>Clear skies.</b> ${tip[0].toUpperCase() + tip.slice(1)} Best: ${esc(top.s.name.split(',')[0])}.`; cls = 'good'; }
+  else { pr = `<b>${!NEW && cmin > PERFECT ? 'Mostly clear' : 'Clear skies'}.</b> ${tip[0].toUpperCase() + tip.slice(1)} Best: ${esc(top.s.name.split(',')[0])}.`; cls = 'good'; }
   $('problem').className = 'problem ' + cls; $('problem').innerHTML = pr;
 }
 function card(s, p, when) {
