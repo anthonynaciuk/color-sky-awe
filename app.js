@@ -513,13 +513,13 @@ function openSpot(id) {
   $('sheetbody').innerHTML = `
     <div class="sheethead"><h2>${esc(s.name)}</h2>${Saved.button(s)}</div><p class="muted kindrow">${place2(s)}${ME && ME.d.get(s.id) ? ' · ' + away(s).replace(/<[^>]+>/g, ' ').trim().replace(/\s+/g, ' ') : ''}</p><p class="muted">Picked from map data. Nobody has checked it: is it open, plowed and public? Never stop on the highway itself.</p>
     ${Saved.sheet(s)}
-    <div class="big ${kpClass(p.kp)}${p.score < 40 ? ' faint' : ''}"><span class="score">${p.score}</span><span><b>${esc(og.word)} at ${esc(hourLabel(sl.t))}</b><small>${esc(og.advice)}</small></span></div>
+    <div class="big ${kpClass(p.kp)}${p.score < 40 ? ' faint' : ''}"><span class="score">${p.score}</span><span><b>${esc(og.word)} at ${esc(hourLabel(sl.t))}</b><small>${esc(Offline.old() ? 'Old forecast, so check the sky first.' : og.advice)}</small></span></div>
     <div class="bars" style="grid-template-columns:repeat(${pts.length},minmax(0,1fr))">${pts.map((q, i) => `<button class="bar ${kpClass(q.kp)} ${slots[i].t === sl.t ? 'sel' : ''}" data-slot="${NIGHTS[sl.n].first + i}" aria-label="${hourLabel(slots[i].t)} score ${q.score}">
       <i style="height:${Math.max(4, q.score)}%"></i><em>${q.score}</em><small>${hourLabel(slots[i].t).replace(/ (AM|PM)/, '')}</small></button>`).join('')}</div>
     ${Plan.buttons(s, sl.t)}
     <dl><dt class="fc">Clouds</dt><dd class="fc">${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : (s.view !== undefined ? 'overhead and to the north, ' : '') + 'NWS forecast'})</dd><dt>Sky glow</dt><dd>${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${s.hz !== undefined ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
     <dt>Moon</dt><dd>${moon}</dd><dt class="fc">Kp</dt><dd class="fc">${p.kp.toFixed(1)} ${kpWord(p.kp, p.good)}, Good needs about Kp ${p.good} here${NEW ? '' : ' and a clear sky'}</dd>
-    <dt class="fc">For photos</dt><dd class="fc">${esc(op.word)}. ${esc(op.advice)}</dd></dl>`;
+    <dt class="fc">For photos</dt><dd class="fc">${esc(op.word)}. ${esc(Offline.old() ? '' : op.advice)}</dd></dl>`;
   $('sheet').hidden = false;
 }
 // for saved.js
