@@ -1,0 +1,15 @@
+name: Preview pictures (branch share-preview only)
+on:
+  push:
+    branches: [share-preview]
+permissions: { contents: write }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q numpy scipy pillow playwright
+      - run: python preview/fake.py && python preview/shots.py || true
+      - run: |
+          git config user.name preview; git config user.email preview@users.noreply.github.com
+          git checkout -B share-preview-shots; git add -f preview; git commit -qm "Preview pictures"; git push -qf origin share-preview-shots
