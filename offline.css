@@ -1,0 +1,19 @@
+/* Inter, on the site itself so it is there without signal (SIL Open Font License, data/inter-license.txt) */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(data/inter.woff2) format('woff2')}
+/* strip under the verdict: no signal on the left, the forecast's age on the right, and a line that fills up as it gets older */
+#offage{--c:var(--acc);display:flex;align-items:center;gap:7px;height:30px;padding:0 14px;font-size:12px;color:var(--mut);position:relative;border-bottom:1px solid var(--line);flex:none}
+#offage b{font-weight:600;color:var(--c);margin-left:auto;font-size:13px}
+#offage svg{flex:none;color:var(--ink)}
+#offage i{position:absolute;left:0;bottom:-1px;height:2px;background:var(--c);min-width:3px}
+[data-age="1"] :is(#offage,#sheetage){--c:#d9a441}[data-age="2"] :is(#offage,#sheetage){--c:#ff8a7a}
+.sheetin{position:relative}#sheetage{--c:var(--acc);position:absolute;left:16px;top:21px;display:flex;align-items:center;gap:7px;font-size:12px}#sheetage b{font-weight:600;color:var(--c)}
+/* a verdict from an old forecast must not look like tonight's: no glow, dashed edge */
+[data-age="1"] #outlook .steps span.on,[data-age="2"] #outlook .steps span.on{animation:none;box-shadow:none;text-shadow:none}
+[data-age="2"] #outlook .steps span.on{background:none;color:var(--ink);border:1px dashed var(--ink)}
+[data-age="2"] :is(.planmap em,.sheetin .big){border-style:dashed;border-color:var(--mut);color:var(--ink);animation:none}
+/* the forecast on the phone has run out: dark spots and the map stay, everything that came from the forecast goes */
+.noforecast :is(#kpchip,#cloudchip,.legend .fc,.slider .row,#hour,.ticks,#spotnights,#spotsub,#scorenote,.score,.card .end em,.icons .fc,.big,.bars,#sheetbody .fc,[data-share]){display:none!important}
+.noforecast .card{grid-template-columns:minmax(0,1fr) auto;background:var(--panel)!important;border-color:var(--line)!important;opacity:1!important;animation:none!important}
+.offline-ok{display:inline-flex;align-items:center;gap:3px;margin-left:8px;white-space:nowrap}
+.offline-ok svg{color:var(--mid)}
+.goback{margin-top:8px;font-size:12px;padding:8px 12px;border:1px solid var(--acc);border-radius:5px;color:var(--acc)}

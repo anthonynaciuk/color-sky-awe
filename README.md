@@ -13,6 +13,7 @@ Files
 - data/clouds.png: NWS cloud cover frames, 200x332 each, stacked top to bottom (written by the refresh).
 - data/kp.js: NOAA SWPC Kp snapshot. app.js also tries a live refresh.
 - plan.js: share a spot and hour, see Share the plan.
+- sw.js, offline.js, offline.css: works without signal, see Without signal.
 - near.js: Near me, distances by road worked out on the phone. data/net.js: the road network for it.
 - data/places.js: spots, towns, roads. data/terrain.webp, data/light.webp: map pictures, web mercator, bounds in grids.js.
 - tools/: refresh.py and refresh_canada.py run in GitHub Actions, wait_until_four.py times them. The build_*.py tools and process.py (first pilot) made the fixed map data.
@@ -47,6 +48,19 @@ Goal: data from just before 4 AM and 4 PM Alaska time, every day. GitHub starts 
 3. If both miss, the app sees that its Alaska data is from before the last 4 o'clock and reads the clouds straight from NOAA (nws.js, about 5 MB). Kp is always read live. Revelstoke and Edmonton have no such fallback.
 Test it: run on-time.yml by hand with test_minutes, or open the app with ?direct.
 If a source is down, the clouds that are already online stay up with their own age. All US data is public domain, fine for commercial use.
+
+## Without signal
+
+After one visit with signal the app opens with none: map, spots, roads, Near me, and the last forecast with its age.
+- sw.js (a service worker) keeps one whole copy on the phone: the shared files plus each region that was opened. Alaska takes about 1.6 MB, a new forecast about 0.6 MB of that.
+- tools/offline_list.js writes files.json, a list of every published file with its fingerprint, on each publish. A new file is covered by being in the site; there is no list to keep by hand. Don't load scripts, styles or fonts from other sites: those are missing without signal.
+- New code and data still show on the next open: files.json is asked for first, uncached, and only files that changed are downloaded. If the site doesn't answer in 4 seconds, or the new files take over 9, the copy opens and the page switches by itself once the rest is in.
+- The copy is replaced as a whole or not at all, so cloud pictures and their times always belong together.
+- offline.js shows the strip under the verdict: no signal, or a forecast over 13 hours old. Amber from 13 hours, red from 24, and then the verdict loses its color. The hours stop where the forecast ends; after that only the dark spots are left.
+- It also keeps the clouds and Kp the app read itself from NWS and NOAA, so the last forecast someone saw is the one they get.
+- Live only: solar wind, solar news, a region that was never opened, alerts sign-up.
+- Phones may clear it: Safari does after about a week without a visit.
+- Off switch: publish files.json as {"off":true} and every phone drops its copy on the next open.
 
 ## Alerts
 

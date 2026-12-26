@@ -18,7 +18,7 @@ window.REGION = (() => {
   const v = (document.currentScript.src.split('?')[1] || '');
   window.APPV = v ? '?' + v : '';
   for (const f of [all[k].dir + 'grids.js?' + v, 'data/kp.js?' + v, all[k].dir + 'places.js?' + v, 'moon.js?' + v, 'rate.js?' + v, 'tour.js?' + v, 'sun.js?' + v, 'near.js?' + v, 'plan.js?' + v, 'app.js?' + v, 'alerts-ui.js?' + v]) {
-    const s = document.createElement('script'); s.src = f; s.async = false; document.body.appendChild(s);
+    const s = document.createElement('script'); s.src = f; s.async = false; if (/grids\.js/.test(f)) s.onerror = () => window.Offline.missing(all[k].name, ok); document.body.appendChild(s);
   }
   return Object.assign({ id: k }, all[k]);
 })();
