@@ -1,1 +1,31 @@
-{}
+{
+ "2026-12-25": {
+  "anchorage": {
+   "colorsky-8r4t-anchorage-kp4": "sending"
+  },
+  "denali": {
+   "colorsky-8r4t-denali-kp4": "sending"
+  },
+  "fairbanks": {
+   "colorsky-8r4t-fairbanks-good": "sending",
+   "colorsky-8r4t-fairbanks-kp4": "sending",
+   "colorsky-8r4t-fairbanks-good-kp4": "sending"
+  },
+  "glennallen": {
+   "colorsky-8r4t-glennallen-good": "sending",
+   "colorsky-8r4t-glennallen-kp4": "sending",
+   "colorsky-8r4t-glennallen-good-kp4": "sending"
+  },
+  "valdez": {
+   "colorsky-8r4t-valdez-kp4": "sending"
+  },
+  "revelstoke": {
+   "colorsky-8r4t-revelstoke-kp4": "sending"
+  },
+  "edmonton": {
+   "colorsky-8r4t-edmonton-good": "sending",
+   "colorsky-8r4t-edmonton-kp4": "sending",
+   "colorsky-8r4t-edmonton-good-kp4": "sending"
+  }
+ }
+}
