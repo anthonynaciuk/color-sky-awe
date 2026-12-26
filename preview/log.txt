@@ -1,0 +1,9 @@
+ntfy://ntfy.sh/colorsky-8r4t-near-willow-good?display=Aurora%2C%20Willow%2C%20Good
+no remove note yet: 0
+['7 mi N of Willow', '1 mi S of Portage', '9 mi NW of Point MacKenzie']
+{"spots":[{"region":"alaska","id":"a42","area":"anchorage","name":"9 mi NW of Point MacKenzie","kind":"Side road","road":"Ayshire Rd","lat":61.42627,"lon":-150.0439,"dark":0.981,"view":1,"hz":3.1,"km":123},{"region":"alaska","id":"a62","area":"anchorage","name":"1 mi S of Portage","kind":"Pullout","road":"Portage Glacier Rd","lat":60.81907,"lon":-148.97701,"dark":0.991,"view":0.96,"hz":6.1,"km":79},{"region":"alaska","id":"a11","area":"anchorage","name":"7 mi N of Willow","kind":"Pullout","road":"Kashwitna Lake","lat":61.8295,"lon":-150.07209,"dark":1,"view":1,"hz":3.1,"km":124}],"on":{"willow":"good"},"heard":["colorsky-8r4t-near-willow-good"]}
+open from alerts tab: 9 mi NW of Point MacKenzie
+[["a42","9 mi NW of Point MacKenzie",61.42627,false],["gone-60.86907,-148.85701","1 mi S of Portage",60.86907,true],["a11","7 mi N of Willow",61.8295,false]]
+http://localhost:8123/index.html?kp=5&sim=clear&saved=1&region=edmonton#spots
+plan buttons 2
+junk ok 15
