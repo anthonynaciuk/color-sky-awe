@@ -8,7 +8,7 @@ for k in (0,2,3):
   if k==0: shot(g,'02sheet-unsaved')
   g.click('[data-save]');g.wait_for_timeout(200)
   if k==0:
-    shot(g,'03sheet-saved');g.click('[data-spot-alert=good]');g.wait_for_timeout(200);shot(g,'04alert-on');log.append(g.get_attribute('[data-ntfy]','href'))
+    shot(g,'03sheet-saved');g.click('[data-spot-alert=good]');g.wait_for_timeout(200);shot(g,'04alert-on');log.append(g.get_attribute('[data-heard]','href'));g.click('[data-spot-alert=exceptional]');g.wait_for_timeout(150);log.append('no remove note yet: '+str(g.locator('.warn').count()));g.click('[data-spot-alert=good]');g.evaluate("document.querySelector('[data-heard]').removeAttribute('href');document.querySelector('[data-heard]').click()");g.wait_for_timeout(1100);shot(g,'04b-heard')
     g.click('[data-spot-alert=exceptional]');g.wait_for_timeout(200);shot(g,'05alert-change');g.click('[data-spot-alert=good]')
   g.click('#sheetclose')
 log.append(names);g.click('[data-order=saved]');g.wait_for_timeout(300);shot(g,'06saved-list')
