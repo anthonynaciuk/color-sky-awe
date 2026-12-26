@@ -50,7 +50,7 @@ window.Plan = (() => {
     const past = t + H <= Date.now(), ms = past ? A.first() : t, p = A.pointAt(ms, s), o = A.outlook(p);   // the hour has gone by: show how it is now
     const go = leaveAt(t, r), late = go !== null && go < Date.now(), eta = late ? Date.now() + r.min * MIN : 0;
     A.body(`<div class="plan ${A.kpClass(p.kp)}">
-      <div class="planmap"><canvas id="planmap" role="img" aria-label="The way from ${A.esc(from.name)} to the spot"></canvas><b>${A.esc(nt.full)}</b><em>${A.esc(o.word)}${past ? ' now' : ''}</em></div>
+      <div class="planmap"><canvas id="planmap" role="img" aria-label="The way from ${A.esc(from.name)} to the spot"></canvas><b>${A.esc(nt.full)}</b><em class="s${o.i}">${A.esc(o.word)}${past ? ' now' : ''}</em></div>
       <div class="leg">
         <time>${r && r.min !== null ? (late ? 'Now' : A.esc(clock(go))) : ''}</time><i class="a"></i><span><b>${A.esc(from.name)}</b></span>
         <time></time><i class="l"></i><span class="way">${r ? (r.min === null ? A.dist(r.km) + ' straight line' : `~${mins(r.min)}<small>${A.dist(r.km)}</small>`) : '&nbsp;'}</span>
@@ -71,7 +71,7 @@ window.Plan = (() => {
     A.paint(c, { s: k, tx, ty, w, h, dpr }, ms);
     c.setTransform(dpr, 0, 0, dpr, 0, 0); const at = ([x, y]) => [x * k + tx, y * k + ty];
     c.lineJoin = c.lineCap = 'round';
-    for (const [col, lw] of [['rgba(0,0,0,.8)', 5], ['#8fd3ff', 2]]) {
+    for (const [col, lw] of [['rgba(0,0,0,.8)', 5], ['#f4f7fa', 2.2]]) {
       c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(way.length ? [] : [3, 5]); c.beginPath();
       P.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](...at(q))); if (r) c.stroke();
     }
@@ -79,7 +79,7 @@ window.Plan = (() => {
     const [ax, ay] = at(a), [zx, zy] = at(z);
     c.beginPath(); c.arc(ax, ay, 4.5, 0, 7); c.fillStyle = '#07090b'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#8fd3ff'; c.stroke();
     c.beginPath(); c.arc(zx, zy, 5, 0, 7); c.fillStyle = '#8fd3ff'; c.fill(); c.beginPath(); c.arc(zx, zy, 9.5, 0, 7); c.strokeStyle = 'rgba(143,211,255,.7)'; c.stroke();
-    c.font = '500 11px Inter, system-ui, sans-serif'; c.textBaseline = 'middle'; const tw = c.measureText(from.name).width, lx = Math.max(6, Math.min(w - tw - 6, ax - tw / 2)), ly = ay + (ay >= zy ? 15 : -15);
+    c.font = '500 11px Inter, system-ui, sans-serif'; c.textBaseline = 'middle'; const tw = c.measureText(from.name).width, lx = Math.max(6, Math.min(w - tw - 6, ax - tw / 2)), ly = ay + (ay >= zy || ay < 56 ? 15 : -15);   // never under the labels on top
     c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(from.name, lx, ly); c.fillStyle = '#e6eaee'; c.fillText(from.name, lx, ly);
   }
   async function me() {

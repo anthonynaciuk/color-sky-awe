@@ -12,6 +12,7 @@ Files
 - data/grids.js: Alaska's grid size, map bounds, cloud frame times and the darkness grid (base64 bytes).
 - data/clouds.png: NWS cloud cover frames, 200x332 each, stacked top to bottom (written by the refresh).
 - data/kp.js: NOAA SWPC Kp snapshot. app.js also tries a live refresh.
+- plan.js: share a spot and hour, see Share the plan.
 - near.js: Near me, distances by road worked out on the phone. data/net.js: the road network for it.
 - data/places.js: spots, towns, roads. data/terrain.webp, data/light.webp: map pictures, web mercator, bounds in grids.js.
 - tools/: refresh.py and refresh_canada.py run in GitHub Actions, wait_until_four.py times them. The build_*.py tools and process.py (first pilot) made the fixed map data.
@@ -65,6 +66,15 @@ sun.js reads everything in the browser from NOAA's Space Weather Prediction Cent
 - It only says go look when the sun is 6 degrees or more below the horizon and the clearest spot has under 60% cloud.
 - News: storm warnings, watches and sudden impulses from products/alerts.json, coronal hole streams and eruptions from fixed rules over text/discussion.txt, flares M1 and up, and the next Kp 4+ day in the 27-day outlook. What the rules can't read is left out, and NOAA's own text is one tap away.
 - Test it: ?sun=quiet, short, rising, active, storm, easing, stale or dead (labeled as sample data).
+
+## Share the plan
+
+plan.js. In a spot, pick an hour and press Share: the phone's share menu gets a short text (night and hour, spot, drive and when to leave from the
+area's town) and a link. Where there is no share menu, the text is copied. Nothing is sent by the app itself.
+- Link: ?spot=lat,lon&at=2026-12-26T08:00Z&region=...&area=... It holds the spot and the hour, never the sender's position.
+- It opens on the plan: the way there on the map, when to leave, when to be there, and the newest forecast for that hour, which can differ from the day it was sent.
+- "From me" starts the drive where the reader is. The position stays in the page's memory.
+- A link for a past night, or a spot that is no longer in the data, says so. The first-time walkthrough waits until a visit without a plan.
 
 ## Regions
 
