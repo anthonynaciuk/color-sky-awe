@@ -1,0 +1,27 @@
+message: {"title": "Aurora plan", "text": "Aurora tonight, 11 PM\n7 mi N of Willow (pullout, Kashwitna Lake)\n~1 h 20 min from Anchorage, leave by 9:35 PM\nSpot picked from map data, not checked in person", "url": "http://localhost:8123/index.html?spot=61.8295,-150.0721&at=2026-12-26T08:00Z&region=alaska&area=anchorage"}
+friend sees: "Tonight, Fri Dec 25\nGood\n9:35 PM\nAnchorage\n~1 h 20 min77 mi\n11 PM\n7 mi N of Willow\nPullout · Kashwitna Lake\n5%\nN\nKp 5\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+tour hidden: true
+sheet closed: true
+hour: "11 PM · Tonight, Fri Dec 25"
+from me: "Tonight, Fri Dec 25\nLong shot\n10:20 PM\nYou\n~40 min34 mi\n11 PM\n7 mi N of Willow\nPullout · Kashwitna Lake\n70%\nN\nKp 4\nDirections\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+real clouds: "Tonight, Fri Dec 25\nGood\n9:35 PM\nAnchorage\n~1 h 20 min77 mi\n11 PM\n7 mi N of Willow\nPullout · Kashwitna Lake\n0%\nN\nKp 4\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+off map: "ge\n~1 h 20 min77 mi\n11 PM\n7 mi N of Willow\nPullout · Kashwitna Lake\n0%\nN\nKp 4\nDirections\nFrom me\nMap\n\nYou are off this map. The drive shown starts in Anchorage."
+overflow: 0
+fairbanks message: {"title": "Aurora plan", "text": "Aurora tonight, 1 AM\n8 mi S of Harding Lake (pullout, Richardson Hwy)\n~55 min from Fairbanks, leave by 12 AM\nSpot picked from map data, not checked in person", "url": "http://localhost:8123/index.html?spot=64.3400,-146.8644&at=2026-12-26T10:00Z&region=alaska&area=fairbanks"}
+fairbanks sees: "Tonight, Fri Dec 25\nGood\n12 AM\nFairbanks\n~55 min49 mi\n1 AM\n8 mi S of Harding Lake\nPullout · Richardson Hwy\n5%\nN\nKp 3\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+valdez message: {"title": "Aurora plan", "text": "Aurora Sat night, 10 PM\n5 mi NE of Thompson Pass (pullout, Richardson Hwy)\n~50 min from Valdez, leave by 9:10 PM\nSpot picked from map data, not checked in person", "url": "http://localhost:8123/index.html?spot=61.1718,-145.6961&at=2026-12-27T07:00Z&region=alaska&area=valdez"}
+valdez sees: "Tomorrow, Sat Dec 26\nFair\n9:10 PM\nValdez\n~50 min34 mi\n10 PM\n5 mi NE of Thompson Pass\nPullout · Richardson Hwy\n49%\nN\nKp 4\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+revelstoke message: {"title": "Aurora plan", "text": "Aurora tonight, 11 PM\n12 km N of Revelstoke (lot, Five Mile)\n~12 min from Revelstoke, leave by 10:45 PM\nSpot picked from map data, not checked in person", "url": "http://localhost:8123/index.html?spot=51.0735,-118.1741&at=2026-12-26T06:00Z&region=revelstoke"}
+revelstoke sees: "Tonight, Fri Dec 25\nGood\n10:45 PM\nRevelstoke\n~12 min12 km\n11 PM\n12 km N of Revelstoke\nLot · Five Mile\n5%\nN\nKp 5\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+edmonton message: {"title": "Aurora plan", "text": "Aurora tonight, 1 AM\n15 km S of Lamont (beach, Astotin Lake)\n~50 min from Edmonton, leave by 12:10 AM\nSpot picked from map data, not checked in person", "url": "http://localhost:8123/index.html?spot=53.6776,-112.8313&at=2026-12-26T07:00Z&region=edmonton"}
+edmonton sees: "Tonight, Fri Dec 25\nGood\n12:10 AM\nEdmonton\n~50 min62 km\n1 AM\n15 km S of Lamont\nBeach · Astotin Lake\n5%\nN\nKp 4\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+over: [true, "That night is over\n\n7 mi N of Willow\n\nSee tonight"]
+far: [true, "No forecast for that night yet\n\n7 mi N of Willow\n\nSee tonight"]
+gone: [true, "That spot isn't on the map anymore\nSee tonight"]
+junk: [false, ""]
+script: [false, ""]
+late: "Tonight, Fri Dec 25\nGood\nNow\nAnchorage\n~1 h 20 min77 mi\n11 PM\n7 mi N of Willow\nPullout · Kashwitna Lake\nThere ~12:05 AM if you leave now\n5%\nN\nKp 5\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+gone by: "Tonight, Fri Dec 25\nGood now\nNow\nAnchorage\n~1 h 20 min77 mi\n11 PM\n7 mi N of Willow\nPullout · Kashwitna Lake\nThere ~2:35 AM if you leave now\n5%\nN\nKp 5\nDirections\nFrom me\nMap\n\nNobody has checked this spot: is it open, plowed and public? Snow makes the drive longer."
+button: "Copied"
+clipboard: "Aurora tonight, 10 PM\n7 mi N of Willow (pullout, Kashwitna Lake)\n~1 h 20 min from Anchorage, leave by 8:35 PM\nSpot picked from map data, not checked in person\nhttp://localhost:8123/index.html?spot=61.8295,-150.0721&at=2026-12-26T07:00Z&region=alaska&area=anchorage"
+cancelled: "Share 10 PM plan"
