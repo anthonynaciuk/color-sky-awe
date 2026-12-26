@@ -1,0 +1,16 @@
+import {S,U,phone,state,wait,end} from './lib.mjs'; import fs from 'fs';
+S.dir='/tmp/site_aaa';
+const sw=fs.readFileSync('/tmp/site_aaa/sw.js','utf8').replace("  const r = e.request; if (r.method","  const r = e.request; (self.L ||= []).push([r.mode, r.cache, r.destination, r.url.slice(ROOT.length), e.clientId.slice(0,4), (e.resultingClientId||'-').slice(0,4)].join('|')); if (r.method")+"\nself.addEventListener('message',e=>{if(e.data==='log'){e.source.postMessage({type:'log',L:self.L});self.L=[]}});";
+fs.writeFileSync('/tmp/site_aaa/sw.js',sw);
+const {b,c,g}=await phone();
+const log=async n=>{const L=await g.evaluate(()=>new Promise(k=>{if(!navigator.serviceWorker.controller)return k(['no controller']);const f=e=>{if(e.data.type==='log'){k(e.data.L)}};navigator.serviceWorker.addEventListener('message',f);navigator.serviceWorker.controller.postMessage('log');setTimeout(()=>k(['no answer']),3000)}));console.log('##',n,'build',await g.evaluate(()=>document.documentElement.dataset.build||'none'),'\n  ',(L||[]).filter(x=>/navigate|answer|controller/.test(x)).join('\n   '),'\n   n=',(L||[]).length,(L||[]).slice(0,3).join('  '),'\n   server:',S.log.filter(x=>/index|files/.test(x)).join(','));S.log=[]};
+await g.goto(U+'#map');await wait(2500);await log('first');
+await g.goto('about:blank');await g.goto(U+'#map');await wait(1000);await log('same url with hash again');
+await g.goto('about:blank');await g.goto(U);await wait(1000);await log('no hash');
+await g.goto('about:blank');await g.goto(U+'?a=1#map');await wait(1000);await log('query + hash');
+await g.goto('about:blank');await g.goto(U+'?a=1');await wait(1000);await log('query');
+await g.goto('about:blank');await g.goto(U+'?a=1');await wait(1000);await log('query again');
+await g.reload();await wait(1000);await log('reload');
+const p=await c.newPage();await p.goto(U+'#map');await wait(1000);console.log('new tab build',await p.evaluate(()=>[document.documentElement.dataset.build||'none',!!navigator.serviceWorker.controller]));
+S.mode='off';const q=await c.newPage();await q.goto(U).catch(e=>console.log('offline goto failed',e.message.slice(0,80)));await wait(1000);console.log('offline new tab',await q.evaluate(()=>[document.documentElement.dataset.build||'none',document.documentElement.dataset.saved]));
+await end(b);

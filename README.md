@@ -13,6 +13,10 @@ Files
 - data/clouds.png: NWS cloud cover frames, 200x332 each, stacked top to bottom (written by the refresh).
 - data/kp.js: NOAA SWPC Kp snapshot. app.js also tries a live refresh.
 - plan.js: share a spot and hour, see Share the plan.
+<<<<<<< HEAD
+=======
+- saved.js: saved spots and their alert switch. spot-alerts.js: what a spot alert says, shared with the alerts.
+>>>>>>> origin/next
 - sw.js, offline.js, offline.css: works without signal, see Without signal.
 - near.js: Near me, distances by road worked out on the phone. data/net.js: the road network for it.
 - data/places.js: spots, towns, roads. data/terrain.webp, data/light.webp: map pictures, web mercator, bounds in grids.js.
@@ -72,6 +76,16 @@ One short phone alert around 4 PM Alaska time through ntfy.sh, a free notificati
 - Topics are public. Anyone who knows the name can read it or post to it. Reserving names needs a paid ntfy plan.
 - ntfy's free limits: 250 messages a day per internet address, a burst of 60, then one per 5 seconds.
 - Test with alerts-test.yml (made-up night, throwaway topics). phone-test.yml sends one message marked Test to one real topic, outside the log.
+
+## Saved spots and their alerts
+
+saved.js keeps the saved spots in the browser (localStorage 'aurora.saved.v1'), nowhere else. No account, nothing is sent. Another browser or phone doesn't have them.
+- A saved spot is matched by place, not by id: at the start it takes the nearest spot within 1.5 km. If there is none, the saved copy stays in the list, marked "Off the map now".
+- Alerts: the spots are in 61 fixed groups (data/groups.js, tools/build_groups.js, up to 8 spots, about 60 km across). One topic per group and rating: colorsky-8r4t-near-<group>-good or -exceptional. It goes off when a spot of the group reaches the rating, and names the ones that do (spot-alerts.js, shared by the app and tools/alerts.js).
+- Why groups: ntfy takes 250 messages a day from one address, and nobody can see who listens. ntfy.sh also refuses posts from other web pages, so the app can't tell the sender what somebody saved. A channel for each person, or Kp picks for a spot, would need a small server.
+- Never change or remove a group id: people listen to topics named after it. After new spots, run tools/build_groups.js; it only adds.
+- Any number of people can listen. The messages grow with places: a perfectly clear night everywhere takes about 77 at Kp 4, 219 at Kp 7, 241 at Kp 8. At Kp 9 it would pass MAX (245 in tools/alerts.js): area alerts go first and the last groups are left out, with a line in the run's log.
+- Links: ?near=<group> (from an alert) and ?saved open the Saved list, ?saved=lat,lon a saved spot.
 
 ## Live solar wind and news
 
