@@ -61,6 +61,7 @@ After one visit with signal the app opens with none: map, spots, roads, Near me,
 - It also keeps the clouds and Kp the app read itself from NWS and NOAA, so the last forecast someone saw is the one they get.
 - Live only: solar wind, solar news, a region that was never opened, alerts sign-up.
 - Phones may clear it: Safari does after about a week without a visit.
+- Safari: in the very tab that opened the app for the first time, going back to it later can skip the copy. A reload, a new tab or a shared link uses it.
 - Off switch: publish files.json as {"off":true} and every phone drops its copy on the next open.
 
 ## Alerts
