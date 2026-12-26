@@ -9,6 +9,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib');
 const H = 3600e3, SITE = 'https://anthonynaciuk.github.io/color-sky-awe/', NTFY = 'https://ntfy.sh/';
 const OPEN = 15 * 60 + 50, CLOSE = 19 * 60;                      // minutes of the day in Anchorage
+const MAX = 245;                                                 // messages a night: ntfy takes 250 a day from one address, area alerts go first
 const TEST = process.env.TEST_TOPIC || '', SIM = TEST && process.env.SIM ? JSON.parse(process.env.SIM) : {};
 if (TEST && !/^cstest-[\w-]{4,}$/.test(TEST)) throw new Error('a test topic must start with cstest-');
 const say = (...a) => console.log(...a);
@@ -43,13 +44,13 @@ function grayPng(buf) {                                          // 8-bit gray P
 
 function loadRegion(site, id, regions, now) {                    // the app's data and rating code for one region
   const RG = Object.assign({ id }, regions[id]), box = { atob, console }; box.window = box; vm.createContext(box);
-  for (const f of [RG.dir + 'grids.js', 'data/kp.js', RG.dir + 'places.js', 'moon.js', 'rate.js']) vm.runInContext(fs.readFileSync(path.join(site, f), 'utf8'), box, { filename: f });
+  for (const f of [RG.dir + 'grids.js', 'data/kp.js', RG.dir + 'places.js', 'moon.js', 'rate.js', 'data/groups.js', 'spot-alerts.js']) vm.runInContext(fs.readFileSync(path.join(site, f), 'utf8'), box, { filename: f });
   if (SIM.moon === 'dark') box.Moon.altitude = () => -10;
   const G = box.GRIDS, R = box.Rater(RG, G, box.KP, box.SPOTS, box.Moon, { cloud: SIM.cloud, kp: SIM.kp });
   const img = grayPng(fs.readFileSync(path.join(site, RG.dir, 'clouds.png'))), n = G.grid.w * G.grid.h;
   if (img.w !== G.grid.w || img.px.length !== n * G.frames.length) throw new Error('cloud picture and frame times differ');
   R.setFrames(G.frames.map((t, f) => ({ t: Date.parse(t), a: img.px.subarray(f * n, (f + 1) * n) })));
-  return { RG, G, R, KP: box.KP, Alerts: box.Alerts };
+  return { RG, G, R, KP: box.KP, Alerts: box.Alerts, SpotAlerts: box.SpotAlerts, SPOTS: box.SPOTS };
 }
 
 function stale({ RG, G, R, KP }, SL, now) {                      // why this data can't be used for an alert, or ''
@@ -64,7 +65,7 @@ function stale({ RG, G, R, KP }, SL, now) {                      // why this dat
 
 function plan(site, out, now = Date.now()) {
   const box = {}; box.window = box; vm.createContext(box); vm.runInContext(fs.readFileSync(path.join(site, 'data/regions.js'), 'utf8'), box);
-  const P = { made: now, night: alaska(now).day, places: [] };
+  const P = { made: now, night: alaska(now).day, places: [] }, near = [];
   for (const id of Object.keys(box.REGIONS)) {
     let L, SL; try { L = loadRegion(site, id, box.REGIONS, now); SL = L.R.timeline(now).SL; } catch (e) { say(id, 'skipped:', e.message); continue; }
     const old = TEST ? '' : stale(L, SL, now); if (old) { say(id, 'skipped:', old); continue; }
@@ -81,7 +82,20 @@ function plan(site, out, now = Date.now()) {
       say(`${pl.town}: ${top ? `${top.word} at best, Kp up to ${Math.max(...hrs.map(h => h.kp))}, clearest spot ${Math.round(Math.min(...hrs.map(h => h.cloud)))}% cloud` : 'no dark hours'}, ${alerts.length} of ${A.PICKS.length} picks qualify`);
       P.places.push({ id: pl.id, alerts });
     }
+    // alerts for saved spots (spot-alerts.js): one per group of spots and rating, with the names of the spots that reach it
+    const { SpotAlerts: SA, SPOTS } = L, slots = SL.filter(x => x.n === 0);
+    for (const g of SA.plan(R, id, SPOTS, slots)) {
+      if (TEST && !['portage', 'revelstoke-town'].includes(g.id)) continue;
+      near.push({ id: 'near-' + g.id, alerts: g.alerts.map(a => {
+        const q = new URLSearchParams({ region: id, ...(a.top.s.area && { area: a.top.s.area }), at: new Date(a.top.t).toISOString().slice(0, 16) + 'Z', near: g.id });
+        return { topic: SA.topic(g.id, a.rating, TEST || undefined), title: 'Aurora, ' + g.name, message: a.message, click: SITE + '?' + q + '#spots' };
+      }) });
+    }
   }
+  // saved spots come after all areas, and stop where ntfy's day would be over
+  let n = P.places.reduce((a, p) => a + p.alerts.length, 0); const areas = n;
+  for (const g of near) { if (n + g.alerts.length > MAX) { say('over', MAX, 'messages, left out:', g.id); continue; } n += g.alerts.length; P.places.push(g); }
+  say(`${areas} area alerts, ${n - areas} for saved spots`);
   fs.writeFileSync(out, JSON.stringify(P, null, 1));
   return P;
 }

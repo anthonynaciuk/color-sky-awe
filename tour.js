@@ -16,7 +16,7 @@ window.Tour = (() => {
     { sel: '#hour', ev: 'input', t: 'Pick a time', p: 'The map, scores and verdict follow the slider, from 5 PM to 7 AM each night. Below it you can see when the forecast was last updated.', d: 'Drag the slider to go on.' },
     { sel: '#ticks [data-night="1"]', ev: 'click', t: 'Pick a night', p: 'These jump to 10 PM on that night.', d: 'Tap Tomorrow to go on.' },
     { sel: '#top3 .card', ev: 'click', t: 'Spot details', p: 'The best three spots for that hour are listed under the map.', d: 'Tap the top spot to see its hours, moon and directions.' },
-    { sel: '#sheetclose', ev: 'click', t: 'Hour by hour', p: 'Each bar is one hour that night. Tap a bar to move the time there.', d: 'Tap Close to go on.' },
+    { sel: '#sheetclose', ev: 'click', t: 'Hour by hour', p: 'Each bar is one hour that night. Tap a bar to move the time there. Save keeps the spot on this phone, and can alert you.', d: 'Tap Close to go on.' },
     { sel: 'nav [data-tab="spots"]', ev: 'click', t: 'All spots', p: 'Dark spots, best first or nearest first.', d: 'Tap Spots to go on.' },
     { sel: 'nav [data-tab="space"]', ev: 'click', t: 'Space weather', p: 'Space weather has the aurora forecast night by night, in plain words.', d: 'Tap Space weather to go on.' },
     { sel: 'nav [data-tab="alerts"]', t: 'Alerts', p: 'Get one phone alert around 4 PM Alaska time, only on nights that reach the rating or Kp you pick.' },

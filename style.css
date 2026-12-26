@@ -196,3 +196,17 @@ a{color:var(--acc)}
 .leg .way{padding:9px 0;font-size:13px}.leg .way small{display:inline;margin-left:8px}.leg .late{color:#d9a441}
 .plan .icons{font-size:12.5px;gap:6px 16px;margin:0}
 .plantext{width:100%;background:none;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit;font-size:12.5px}
+/* saved spots */
+.star,.bell{fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round;flex:none}.star.on{fill:currentColor}
+.star.on,.bell.on{color:var(--acc)}
+.saved{display:inline-flex;gap:3px;margin-left:6px;vertical-align:-3px;color:var(--acc)}.key .saved{margin-left:0}
+.sheethead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.savebtn{display:flex;align-items:center;gap:6px;flex:none;font-size:12.5px;padding:8px 12px;min-height:36px;border:1px solid var(--line);border-radius:6px}.savebtn.on{color:var(--acc);border-color:rgba(143,211,255,.45)}
+.alertbox{display:grid;gap:8px;margin:10px 0;border:1px solid var(--line);border-radius:7px;padding:10px}
+.alertrow{display:flex;align-items:center;gap:10px}.alertrow .seg{flex:1}.alertrow>.bell{color:var(--mut)}.alertrow>.bell.on{color:var(--acc)}
+.alertbox small{color:var(--mut);font-size:11.5px}.alertbox small.warn{color:#d9a441}
+.alertbox .note{margin:0;padding:7px 10px;border-left:2px solid var(--acc);background:rgba(143,211,255,.06);font-size:12.5px}.alertbox .note b{display:block;font-weight:600}
+.alertbox .topic{margin:0}
+.row1{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line);min-height:44px}.row1 span{flex:1}.row1 b{display:block;font-weight:500;font-size:13.5px}.row1 small{color:var(--mut);font-size:11.5px}.row1 em{font-style:normal;font-size:12px;color:var(--mut)}.row1 .bell{color:var(--mut)}.row1 .bell.on,.row1 .bell.on~em{color:var(--acc)}
+.empty{display:flex;align-items:center;gap:8px;margin:0;padding:14px 4px;color:var(--mut);font-size:13px}
+#al-spots,#al-area{display:grid;gap:10px}#al-spots[hidden],#al-area[hidden]{display:none}
