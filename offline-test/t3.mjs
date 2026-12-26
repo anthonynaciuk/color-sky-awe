@@ -1,0 +1,12 @@
+import {S,U,phone,state,wait,end,tools} from './lib.mjs';import fs from 'fs';
+S.dir='/tmp/site_bbb';const {b,c,g}=await phone();const{step,go}=tools(g);
+await go();await wait(1500);S.mode='off';
+await g.goto('about:blank');await g.goto(U+'?region=edmonton');await wait(1000);await step('edmonton never opened, no signal');await g.screenshot({path:'noreg.png'});
+await g.click('[data-goto]');await wait(1000);await step('tapped back');console.log(await g.evaluate(()=>[...document.getElementById('region').options].map(o=>o.textContent+(o.disabled?' (off)':''))));
+S.mode='on';await go('?region=edmonton');await wait(1500);await step('edmonton with signal');S.mode='off';await go();await wait(500);await step('edmonton no signal');await g.screenshot({path:'edm.png'});
+await g.goto('about:blank');await g.goto(U+'?region=alaska&here=61.32,-149.57#spots');await wait(800);await g.click('[data-order=near]');await wait(1000);console.log('NEAR',await g.evaluate(()=>document.getElementById('spotlist').innerText.replace(/\n/g,' ').slice(0,160)));
+await c.grantPermissions(['geolocation']);await c.setGeolocation({latitude:61.7,longitude:-149.2});await g.goto(U+'?region=alaska');await wait(800);await g.click('#locate');await wait(1200);await g.screenshot({path:'near.png'});
+S.mode='on';await go();await wait(800);await step('normal');
+fs.cpSync('/tmp/site_bbb','/tmp/site_eee',{recursive:true});S.dir='/tmp/site_eee';fs.rmSync('/tmp/site_eee/files.json');await go();await wait(500);await step('list missing: plain site');
+fs.writeFileSync('/tmp/site_eee/files.json','{"off":true}');await go();await wait(1000);await step('off switch');await go();await wait(1000);console.log(await g.evaluate(async()=>[await caches.keys(),(await navigator.serviceWorker.getRegistrations()).length]));
+await end(b);

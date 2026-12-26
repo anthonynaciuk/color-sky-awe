@@ -1,0 +1,18 @@
+name: Offline test (branch offline-test only)
+on:
+  push:
+    branches: [offline-test]
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { br: [webkit, chrome] } }
+    env: { BR: '${{ matrix.br }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q numpy scipy pillow && npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.br }}
+      - run: python offline-test/fake.py && bash offline-test/mk.sh && ls /tmp/site_ccc
+      - run: |
+          for t in t1 t2 t3 t5 t6; do echo "=== $t"; timeout 80 node offline-test/$t.mjs 2>&1 | grep -v '^  req' | cut -c1-420; done
+          echo "=== t4"; HRS=30 timeout 60 node offline-test/t4.mjs 2>&1 | cut -c1-400
