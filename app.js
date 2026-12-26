@@ -226,7 +226,7 @@ function resize() {
 const cover = () => Math.max(cw / MW, ch / MH);                    // smallest scale: the map still fills the screen
 const ref = () => NEW ? cover() : Math.max(cw / 1000, ch / 1548);  // Alaska: the scale at which the first, Southcentral-only map filled it
 function fitView() {                        // start on the area last used (Anchorage + Mat-Su at first), or on the whole circle for a radius region
-  goTo(HERE().center);
+  goTo(S.at || HERE().center);
 }
 function goTo([lat, lon]) {
   view.s = ref() * (NEW ? 1 : 1.35);
@@ -489,8 +489,9 @@ async function nearMe(map) {
   } catch (e) { S.say = typeof e === 'string' ? e : "Couldn't get your location. Try again."; if (!ME) S.near = false; if (map) { $('strip').innerHTML = `<div class="strip"><span class="side"><em>${esc(S.say)}</em></span></div>`; $('strip').hidden = false; } }
   const say = S.say; renderSpots(); S.say = null; renderTop(); if (!say) renderStrip(); draw();
 }
+function closeSheet() { $('sheet').hidden = true; S.spot = null; Plan.closed(); }
 function openSpot(id) {
-  const s = SPOTS.find(x => x.id === id); if (!s) return; S.spot = id;
+  const s = SPOTS.find(x => x.id === id); if (!s) return; S.spot = id; Plan.closed();
   const sl = SL[S.slot], slots = nightSlots(sl.n), pts = slots.map(x => pointAt(x.t, s.lat, s.lon, s)), p = pointAt(sl.t, s.lat, s.lon, s);
   const og = outlook(p), op = outlook(p, 'photo');
   const moon = p.moonAlt > 0 ? `${Math.round(p.moonIll * 100)}% lit, ${Math.round(p.moonAlt)}° up` : `${Math.round(p.moonIll * 100)}% lit, below the horizon`;
@@ -499,10 +500,10 @@ function openSpot(id) {
     <div class="big ${kpClass(p.kp)}${p.score < 40 ? ' faint' : ''}"><span class="score">${p.score}</span><span><b>${esc(og.word)} at ${esc(hourLabel(sl.t))}</b><small>${esc(og.advice)}</small></span></div>
     <div class="bars" style="grid-template-columns:repeat(${pts.length},minmax(0,1fr))">${pts.map((q, i) => `<button class="bar ${kpClass(q.kp)} ${slots[i].t === sl.t ? 'sel' : ''}" data-slot="${NIGHTS[sl.n].first + i}" aria-label="${hourLabel(slots[i].t)} score ${q.score}">
       <i style="height:${Math.max(4, q.score)}%"></i><em>${q.score}</em><small>${hourLabel(slots[i].t).replace(/ (AM|PM)/, '')}</small></button>`).join('')}</div>
+    ${Plan.buttons(s, sl.t)}
     <dl><dt>Clouds</dt><dd>${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : (s.view !== undefined ? 'overhead and to the north, ' : '') + 'NWS forecast'})</dd><dt>Sky glow</dt><dd>${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${s.hz !== undefined ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
     <dt>Moon</dt><dd>${moon}</dd><dt>Kp</dt><dd>${p.kp.toFixed(1)} ${kpWord(p.kp, p.good)}, Good needs about Kp ${p.good} here${NEW ? '' : ' and a clear sky'}</dd>
-    <dt>For photos</dt><dd>${esc(op.word)}. ${esc(op.advice)}</dd></dl>
-    <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Directions in Google Maps</a>`;
+    <dt>For photos</dt><dd>${esc(op.word)}. ${esc(op.advice)}</dd></dl>`;
   $('sheet').hidden = false;
 }
 function renderSpace() {
@@ -533,7 +534,7 @@ function renderAll() {
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   document.querySelectorAll('section.view').forEach(v => v.hidden = v.id !== 'v-' + S.tab);
   $('hour').value = S.slot;
-  renderTop(); renderSpots(); renderSpace(); renderStrip();
+  renderTop(); renderSpots(); renderSpace(); renderStrip(); Plan.refresh();
   if (S.tab === 'map') requestAnimationFrame(resize);
   if (S.spot && !$('sheet').hidden) openSpot(S.spot);
   requestAnimationFrame(updateBar);
@@ -563,7 +564,7 @@ function setSlot(i) { S.slot = Math.max(0, Math.min(SL.length - 1, i)); $('hour'
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-area],[data-night],[data-tab],[data-spot],[data-slot],[data-order],#locate,#sheetclose');
   if (!t) return;
-  if (t.id === 'sheetclose') { $('sheet').hidden = true; S.spot = null; return; }
+  if (t.id === 'sheetclose') { closeSheet(); return; }
   if (t.id === 'locate') { nearMe(true); return; }
   if (t.dataset.order) { if (t.dataset.order === 'near') nearMe(false); else { S.near = false; renderSpots(); } return; }
   if (t.dataset.area) { S.near = false; setArea(AREAS.find(a => a.id === t.dataset.area)); goTo(AREA.center); S.tab === 'map' && draw(); return; }
@@ -574,8 +575,8 @@ document.addEventListener('click', e => {
 });
 $('hour').addEventListener('input', e => setSlot(+e.target.value));
 $('hour').addEventListener('change', () => renderSpots());
-$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') { $('sheet').hidden = true; S.spot = null; } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('sheet').hidden = true; S.spot = null; } });
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 new ResizeObserver(() => { if (S.tab === 'map' && ready) resize(); updateBar(); }).observe(mainEl);
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) { overlayCache.clear(); draw(); checkFresh(); } });
@@ -626,6 +627,23 @@ function checkFresh() {                     // the page comes back on screen, or
 }
 setInterval(checkFresh, 6 * 6e4);
 
+// ---------- share the plan (plan.js) ----------
+function paintMap(c, v, ms) {               // terrain, clouds, light glow and roads on another canvas, for the plan's small map
+  const L = v.s < 0.5 ? 2 : 1, U = TILE * L, k = v.dpr * v.s, X = i => Math.round(i * U * k + v.dpr * v.tx), Y = j => Math.round(j * U * k + v.dpr * v.ty);
+  const map = () => c.setTransform(k, 0, 0, k, v.dpr * v.tx, v.dpr * v.ty);
+  c.imageSmoothingQuality = 'high'; map(); c.drawImage(imgT, 0, 0, MW, MH); c.setTransform(1, 0, 0, 1, 0, 0);
+  for (let j = Math.max(0, Math.floor(-v.ty / v.s / U)); j < Math.min(Math.ceil(MH / U), (v.h - v.ty) / v.s / U); j++) for (let i = Math.max(0, Math.floor(-v.tx / v.s / U)); i < Math.min(Math.ceil(MW / U), (v.w - v.tx) / v.s / U); i++) c.drawImage(overlayTile(ms, L, i, j), X(i), Y(j), X(i + 1) - X(i), Y(j + 1) - Y(j));
+  map(); c.globalCompositeOperation = 'screen'; c.drawImage(imgL, 0, 0, MW, MH); c.globalCompositeOperation = 'source-over';
+  c.strokeStyle = 'rgba(110,140,168,0.95)'; c.lineWidth = Math.max(2, 1 / v.s); c.lineJoin = 'round'; c.stroke(roadPath);
+}
+Plan.init({
+  esc, dist, place: place2, kpClass, toMap, inMap, areaOf, outlook, AREAS, MW, MH, spots: SPOTS, paint: paintMap,
+  pointAt: (ms, s) => pointAt(ms, s.lat, s.lon, s), first: () => SL[0].t,
+  nightOf: t => { const key = F_KEY.format(t - 12 * H_MS), i = NIGHTS.findIndex(n => n.key === key); return i < 0 || t > SL[NIGHTS[i].last].t ? null : { i, wd: F_WD.format(NIGHTS[i].eve), full: NIGHTS[i].full }; },
+  icons: (s, p) => `${clouds(p.cloud)}${nightAt(p.ms) < 0.6 ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}<span class="ic">Kp ${Math.round(p.kp)}</span>`,
+  body: h => { $('sheetbody').innerHTML = h; }, show: () => { $('sheet').hidden = false; }, hide: closeSheet, center: at => { S.at = at; S.tab = 'map'; renderAll(); }
+});
+
 // ---------- start ----------
 function regionText() {                     // wording that differs outside Alaska
   if (AREAS) for (const id of ['areas', 'areas2']) { $(id).hidden = false; $(id).innerHTML = AREAS.map(a => `<button data-area="${a.id}">${esc(a.town)}</button>`).join(''); }
@@ -637,7 +655,7 @@ function regionText() {                     // wording that differs outside Alas
   $('kphead').textContent = 'Kp by 3-hour block, ' + RG.tzName;
   $('credits').innerHTML = `Data: ${src('https://www.swpc.noaa.gov/', 'NOAA SWPC')}. Clouds: Data Source: Environment and Climate Change Canada (${src('https://eccc-msc.github.io/open-data/licence/readme_en', 'licence')}). Roads and places: ${src('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors')}. ${src('https://earthdata.nasa.gov/', 'NASA VIIRS night lights')}, ${src('https://registry.opendata.aws/terrain-tiles/', 'AWS Terrain Tiles')}. Trees and water: ${src('https://esa-worldcover.org/', '© ESA WorldCover project 2021')}, contains modified Copernicus Sentinel data (CC BY 4.0). Moon math from ${src('https://github.com/mourner/suncalc', 'SunCalc')} (BSD). Not a safety tool: check ${RG.id === 'edmonton' ? src('https://511.alberta.ca/', '511 Alberta') : src('https://www.drivebc.ca/', 'DriveBC')} and the official forecast before you drive.`;
 }
-function begin() { buildRoads(); buildBright(); ready = true; renderAll(); markArea(); Tour.maybeStart(); }
+function begin() { buildRoads(); buildBright(); ready = true; renderAll(); markArea(); if (Plan.linked) Plan.open(); if ($('sheet').hidden) Tour.maybeStart(); }
 function start() {
   regionText();
   const h = location.hash.slice(1); if (['map', 'spots', 'space', 'alerts'].includes(h)) S.tab = h;
