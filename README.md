@@ -34,7 +34,7 @@ The average of two forecasts: the National Weather Service (NDFD) and ECMWF (IFS
   with the forecasts a 4 PM refresh would have had. A place is clear when under 25% of the pixels within 7 km are cloud.
 - NWS under 25% (the old rule): found 34% of the clear places, and 40% of its clear calls were at least half open. Average under 40% (now): 55% and 42%.
 - Counting only cloud thick enough to hide aurora (infrared emissivity 0.5 and up), the same calls were open 57% (old) and 56% (now) of the time.
-- Most of the gain is the cutoff. Averaging adds a little on top: 2 to 7 points more right calls than the NWS alone at the same number of clear calls,
+- Most of the gain is the cutoff. Averaging adds a little on top: about 4 points more right calls than the NWS alone at the same number of clear calls,
   and about none by the thick-cloud count. The night ahead is better than nights 2 and 3.
 - "sky" in regions.js: clear 40, perfect 20 (15 before). Each was picked as the loosest value that holds up about as often as the old one, and checked on nights left out of the pick.
 - Limits: one autumn, no ground reports, passes after 1 AM, and satellites see some cloud over cold snow that isn't there.
