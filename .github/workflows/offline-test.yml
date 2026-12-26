@@ -13,4 +13,5 @@ jobs:
       - uses: actions/checkout@v5
       - run: pip install -q numpy scipy pillow && npm i --no-save playwright && npx playwright install --with-deps ${{ matrix.br }}
       - run: python offline-test/fake.py && bash offline-test/mk.sh && ls /tmp/site_ccc
-      - run: timeout 100 node offline-test/w.mjs
+      - run: |
+          timeout 60 node offline-test/w.mjs | grep -v 'n=' > a & NR=1 PORT=8151 timeout 60 node offline-test/w.mjs | grep -v 'n=' > b & NR=1 W1=6000 PORT=8152 timeout 60 node offline-test/w.mjs | grep -v 'n=' > c & wait; for f in b c; do echo "=== $f"; cat $f; done  # node offline-test/

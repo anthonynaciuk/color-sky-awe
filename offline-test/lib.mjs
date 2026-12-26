@@ -14,7 +14,7 @@ export async function phone(ctxo={}){const b=await (WK?PW.webkit:PW.chromium).la
  const c=await b.newContext(WK?PW.devices['iPhone 15']:{viewport:{width:390,height:780},deviceScaleFactor:2,hasTouch:true,isMobile:true,...ctxo});
  await c.addInitScript("try{localStorage.setItem('aurora.tour.v1','1')}catch(e){}");
  
- if(WK)await c.route(u=>u.hostname!=='localhost',r=>r.abort());
+ if(WK&&!process.env.NR)await c.route(u=>u.hostname!=='localhost',r=>r.abort());
  const g=await c.newPage();S.err=[];g.on('pageerror',e=>S.err.push('ERR '+e.message));g.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|ERR_EMPTY|ERR_NAME|CORS|Failed to load/.test(m.text()))S.err.push(m.text())});
  return {b,c,g}}
 export const state=g=>g.evaluate(async()=>{const box=await caches.open('aurora-files-v1');const ks=await box.keys();const l=await box.match(location.origin+'/csa/_kept/list');const L=l&&await l.json();let n=0;for(const k of ks)n+=(await (await box.match(k)).arrayBuffer()).byteLength;const el=document.getElementById('offage');
