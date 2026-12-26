@@ -1,5 +1,5 @@
 // Aurora viewing pilot. Plain script, no build step.
-// Data: window.GRIDS (frame times + darkness), data/clouds.png (hourly NWS cloud frames), window.KP,
+// Data: window.GRIDS (frame times + darkness), data/clouds.png (cloud frames; Alaska: average of NWS and ECMWF), window.KP,
 // window.SPOTS/ROADS/TOWNS, window.Moon.
 // window.REGION (boot.js) says which region is on screen. Alaska is one wide map with several areas (Anchorage,
 // Fairbanks and so on) and Kp levels by latitude band; regions with a radiusKm (Revelstoke, Edmonton) are a circle
@@ -439,7 +439,7 @@ function openSpot(id) {
     <div class="big ${kpClass(p.kp)}${p.score < 40 ? ' faint' : ''}"><span class="score">${p.score}</span><span><b>${esc(og.word)} at ${esc(hourLabel(sl.t))}</b><small>${esc(og.advice)}</small></span></div>
     <div class="bars" style="grid-template-columns:repeat(${pts.length},minmax(0,1fr))">${pts.map((q, i) => `<button class="bar ${kpClass(q.kp)} ${slots[i].t === sl.t ? 'sel' : ''}" data-slot="${NIGHTS[sl.n].first + i}" aria-label="${hourLabel(slots[i].t)} score ${q.score}">
       <i style="height:${Math.max(4, q.score)}%"></i><em>${q.score}</em><small>${hourLabel(slots[i].t).replace(/ (AM|PM)/, '')}</small></button>`).join('')}</div>
-    <dl><dt>Clouds</dt><dd>${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : (s.view !== undefined ? 'overhead and to the north, ' : '') + 'NWS forecast'})</dd><dt>Sky glow</dt><dd>${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${s.hz !== undefined ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
+    <dl><dt>Clouds</dt><dd>${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : (s.view !== undefined ? 'overhead and to the north, ' : '') + (G.ecmwfRun ? 'NWS and ECMWF forecasts' : 'NWS forecast')})</dd><dt>Sky glow</dt><dd>${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${s.hz !== undefined ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
     <dt>Moon</dt><dd>${moon}</dd><dt>Kp</dt><dd>${p.kp.toFixed(1)} ${kpWord(p.kp, p.good)}, Good needs about Kp ${p.good} here${NEW ? '' : ' and a clear sky'}</dd>
     <dt>For photos</dt><dd>${esc(op.word)}. ${esc(op.advice)}</dd></dl>
     <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}" target="_blank" rel="noopener">Directions in Google Maps</a>`;
@@ -459,7 +459,7 @@ function renderSpace() {
   const ak = t => new Date(t).toLocaleString('en-US', { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' });
   if (AREA) $('kpnote').textContent = `Around ${AREA.town}, Good starts at Kp ${areaGood()}.`;
   $('kpsrc').textContent = (KP.live ? 'Kp live from NOAA SWPC, ' : 'Kp from NOAA SWPC, ') + ak(KP.fetched) + ' ' + (NEW ? RG.tzName : 'Alaska time') + '.' +
-    (G.cloudsIssued ? (NEW ? ' Clouds: Environment Canada forecast from ' : ' Clouds: National Weather Service forecast issued ') + ak(G.cloudsIssued) + '.' : '') + ' Data refreshes by 4 AM and 4 PM Alaska time, and a few times in between.';
+    (G.cloudsIssued ? (NEW ? ' Clouds: Environment Canada forecast from ' : G.ecmwfRun ? ' Clouds: average of the National Weather Service and ECMWF forecasts, ' : ' Clouds: National Weather Service forecast issued ') + ak(G.cloudsIssued) + '.' : '') + ' Data refreshes by 4 AM and 4 PM Alaska time, and a few times in between.';
   renderFresh();
   if (window.Sun) Sun.show($('sun'), S.tab === 'space', { town: HERE().town, need: areaGood(), at: AREA ? AREA.at : RG.center, tz: TZ, kp: KPR, sky: skyNow });   // sun.js: live solar wind and news, never touches a rating
 }
@@ -521,7 +521,7 @@ window.addEventListener('pageshow', () => { if (ready) { overlayCache.clear(); d
 
 // ---------- how fresh the data is ----------
 // The site is rebuilt just before 4 AM and 4 PM Alaska time. If GitHub's timer runs late, Alaska's clouds come straight
-// from the National Weather Service instead (nws.js), so nobody plans on a forecast from before the last 4 o'clock.
+// from the National Weather Service instead, averaged with the ECMWF half that is online (nws.js), so nobody plans on a forecast from before the last 4 o'clock.
 let G_UPDATED = Date.parse(G.updated || 0), direct = null, working = false;
 const F_AK = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Anchorage', hour: 'numeric', hourCycle: 'h23' });
 function lastFour(now = Date.now()) { let t = Math.floor(now / H_MS) * H_MS; while (![4, 16].includes(+F_AK.format(t))) t -= H_MS; return t; }
@@ -543,7 +543,7 @@ function goDirect() {
     const r = e.data;
     if (r.frames && r.issued >= Date.parse(G.cloudsIssued || 0)) {
       const t = SL.length ? SL[S.slot].t : null;
-      RT.setFrames(r.frames); G.cloudsIssued = new Date(r.issued).toISOString(); G_UPDATED = direct = Date.now();
+      RT.setFrames(r.frames); G.cloudsIssued = new Date(r.issued).toISOString(); G.ecmwfRun = r.ecmwf; G_UPDATED = direct = Date.now();
       overlayCache.clear(); buildTimeline();
       if (t !== null) { const i = SL.findIndex(x => x.t >= t); if (i >= 0) S.slot = i; }
       setupSlider(); if (!ready) begin(); else renderAll();
