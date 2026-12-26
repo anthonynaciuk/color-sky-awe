@@ -21,11 +21,7 @@ window.Offline = (() => {
     sw.addEventListener('message', e => {
       const m = e.data || {}; if (m.type === 'reload') return location.reload();
       if (m.type !== 'update') return;
-<<<<<<< HEAD
-      if (m.saved) write('aurora.saved.v1', m.regions); else if (m.why === 'space') write('aurora.saved.v1', []);
-=======
       if (m.saved) write('aurora.offline.v1', m.regions); else if (m.why === 'space') write('aurora.offline.v1', []);
->>>>>>> origin/next
       kept = !!m.saved; set(m.signal); regions(); if (at) self.show(at);
       if (old && m.saved && m.build !== E.dataset.build && !waiting) { waiting = true; whenIdle(() => location.reload()); }   // the newer forecast arrived after all
     });
@@ -39,11 +35,7 @@ window.Offline = (() => {
     const s = document.getElementById('sheet'); if (Date.now() - touched > 8000 && (!s || s.hidden) && !document.getElementById('tour')) f(); else setTimeout(whenIdle, 2000, f);
   }
   function regions() {                      // without signal, only regions that are on the phone can be picked
-<<<<<<< HEAD
-    const have = read('aurora.saved.v1') || [], sel = document.getElementById('region');
-=======
     const have = read('aurora.offline.v1') || [], sel = document.getElementById('region');
->>>>>>> origin/next
     if (sel && window.REGION) for (const o of sel.options) { const no = !signal && !have.includes(o.value) && o.value !== REGION.id; o.disabled = no; o.textContent = REGIONS[o.value].name + (no ? ', not saved' : ''); }
   }
 
@@ -68,11 +60,7 @@ window.Offline = (() => {
   self.old = () => E.dataset.age === '2';   // over a day
   self.heard = ok => { const was = signal; signal = ok; if (was !== ok) regions(); if (ok && (!was || !kept)) update(); };       // app.js asked the site for news
   self.missing = (name, ok) => {            // boot.js: this region's files didn't come
-<<<<<<< HEAD
-    const have = (read('aurora.saved.v1') || []).filter(r => ok(r) && r !== REGION.id), el = document.getElementById('outlook');
-=======
     const have = (read('aurora.offline.v1') || []).filter(r => ok(r) && r !== REGION.id), el = document.getElementById('outlook');
->>>>>>> origin/next
     if (have.length) try { localStorage.setItem('aurora.region.v1', have[0]); } catch (e) {}      // the next start opens one that works
     el.innerHTML = `<p><b>${name} isn't on this phone yet.</b> Open it once with signal.</p>` + have.map(r => `<button class="goback" data-goto="${r}">${REGIONS[r].name}</button>`).join(' ');
     el.onclick = e => { const r = e.target.dataset.goto; if (r) location.href = location.pathname + '?region=' + r; };

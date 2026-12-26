@@ -446,11 +446,7 @@ function card(s, p, when) {
   const o = outlook(p), faint = p.score < 40 ? ' faint' : '', tw = nightAt(p.ms) < 0.6;
   return `<button class="card ${kpClass(p.kp)}${faint}" data-spot="${esc(s.id)}">
     <span class="score">${p.score}</span>
-<<<<<<< HEAD
-    <span class="txt"><b>${esc(s.name)}</b><small class="kindrow">${place2(s)}</small><span class="icons"><span class="ic fc">${esc(when)}</span>${clouds(p.cloud)}${tw ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}</span></span>
-=======
     <span class="txt"><b>${esc(s.name)}${Saved.mark(s)}</b><small class="kindrow">${place2(s)}</small><span class="icons"><span class="ic fc">${esc(when)}</span>${clouds(p.cloud)}${tw ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}</span></span>
->>>>>>> origin/next
     <span class="end">${away(s)}<em>${esc(o.word)}</em></span></button>`;
 }
 // The saved spots of this map, or, after a tap on an alert on a phone that has none saved, the spots that alert is about.
@@ -515,12 +511,8 @@ function openSpot(id) {
   const og = outlook(p), op = outlook(p, 'photo');
   const moon = p.moonAlt > 0 ? `${Math.round(p.moonIll * 100)}% lit, ${Math.round(p.moonAlt)}° up` : `${Math.round(p.moonIll * 100)}% lit, below the horizon`;
   $('sheetbody').innerHTML = `
-<<<<<<< HEAD
-    <h2>${esc(s.name)}</h2><p class="muted kindrow">${place2(s)}${ME && ME.d.get(s.id) ? ' · ' + away(s).replace(/<[^>]+>/g, ' ').trim().replace(/\s+/g, ' ') : ''}</p><p class="muted">Picked from map data. Nobody has checked it: is it open, plowed and public? Never stop on the highway itself.</p>
-=======
     <div class="sheethead"><h2>${esc(s.name)}</h2>${Saved.button(s)}</div><p class="muted kindrow">${place2(s)}${ME && ME.d.get(s.id) ? ' · ' + away(s).replace(/<[^>]+>/g, ' ').trim().replace(/\s+/g, ' ') : ''}</p><p class="muted">Picked from map data. Nobody has checked it: is it open, plowed and public? Never stop on the highway itself.</p>
     ${Saved.sheet(s)}
->>>>>>> origin/next
     <div class="big ${kpClass(p.kp)}${p.score < 40 ? ' faint' : ''}"><span class="score">${p.score}</span><span><b>${esc(og.word)} at ${esc(hourLabel(sl.t))}</b><small>${esc(Offline.old() ? 'Old forecast, so check the sky first.' : og.advice)}</small></span></div>
     <div class="bars" style="grid-template-columns:repeat(${pts.length},minmax(0,1fr))">${pts.map((q, i) => `<button class="bar ${kpClass(q.kp)} ${slots[i].t === sl.t ? 'sel' : ''}" data-slot="${NIGHTS[sl.n].first + i}" aria-label="${hourLabel(slots[i].t)} score ${q.score}">
       <i style="height:${Math.max(4, q.score)}%"></i><em>${q.score}</em><small>${hourLabel(slots[i].t).replace(/ (AM|PM)/, '')}</small></button>`).join('')}</div>
@@ -698,11 +690,7 @@ function start() {
     try { RT.setFrames(G.frames && imgC.naturalWidth ? framesFromPng(imgC) : legacyFrames()); } catch (e) { RT.setFrames(G.clouds ? legacyFrames() : []); }
     if (own && own.issued > Date.parse(G.cloudsIssued || 0)) { RT.setFrames(own.frames); G.cloudsIssued = new Date(own.issued).toISOString(); G_UPDATED = direct = own.at; }
     if (!RT.frames().length) { $('outlook').textContent = NEW ? 'Cloud data did not load. Try reloading.' : 'Getting the cloud forecast...'; goDirect(); return; }
-<<<<<<< HEAD
-    renderFresh(); buildTimeline(); setupSlider(); begin(); if (behind() || Q.has('direct')) goDirect();   // ?direct tests the fallback
-=======
     renderFresh(); buildTimeline(); setupSlider(); begin(); openSaved(); if (behind() || Q.has('direct')) goDirect();   // ?direct tests the fallback
->>>>>>> origin/next
   };
   imgT.onload = imgL.onload = imgC.onload = go; imgC.onerror = go;
   const v = '?v=' + encodeURIComponent(G.updated || ''); imgT.src = RG.dir + (RG.terrain || 'terrain.jpg') + v; imgL.src = RG.dir + (RG.light || 'light.png') + v;
