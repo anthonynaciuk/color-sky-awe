@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aurora viewing pilot</title>
 <meta name="claude:search" content="A working pilot of an aurora viewing app for Alaska (Anchorage, Denali, Fairbanks, Glennallen, Valdez), Revelstoke BC and Edmonton AB. It shows a dark map with forecast cloud hatching, night-light glow and clear, dark pockets near the road system, an hourly time slider across several nights, and 0 to 100 viewing scores for spots, colored by geomagnetic Kp. Similar to an aurora forecast or night-sky planner app.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=dev">
 <link rel="stylesheet" href="sun.css?v=dev">
+<link rel="stylesheet" href="offline.css?v=dev">
 </head>
 <body>
 <div class="app">
@@ -30,7 +29,7 @@
       </div>
       <div class="slider">
         <div class="seg areas" id="areas" role="group" aria-label="Go to area" hidden></div>
-        <div class="legend"><span><i class="lg-h"></i>Clouds, thicker = more</span><span><i class="lg-c"></i>Clear and dark</span><span><i class="lg-l"></i>Light glow</span><span><i class="lg-r"></i>Roads</span><span><i class="lg-b"></i>Bright city sky</span></div>
+        <div class="legend"><span class="fc"><i class="lg-h"></i>Clouds, thicker = more</span><span class="fc"><i class="lg-c"></i>Clear and dark</span><span><i class="lg-l"></i>Light glow</span><span><i class="lg-r"></i>Roads</span><span><i class="lg-b"></i>Bright city sky</span></div>
         <div class="row"><span id="hourlabel"></span><span>Drag to change time</span></div>
         <input type="range" id="hour" min="0" max="1" step="1" value="0" aria-label="Time">
         <div class="ticks" id="ticks"></div>
@@ -105,6 +104,7 @@
 </div>
 <div id="sheet" hidden><div class="sheetin"><button id="sheetclose">Close</button><div id="sheetbody"></div></div></div>
 <script src="data/regions.js?v=dev"></script>
+<script src="offline.js?v=dev"></script>
 <script src="boot.js?v=dev"></script>
 </body>
 </html>

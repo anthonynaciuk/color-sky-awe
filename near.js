@@ -42,7 +42,7 @@ window.Near = (() => {
     return new Promise((ok, no) => {
       if (!navigator.geolocation) return no("This browser can't share a location.");
       navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude]),
-        e => no(e.code === 1 ? 'Location is blocked. Allow it for this site in your browser.' : "Couldn't get your location. Try again."), { maximumAge: 3e5, timeout: 15e3 });
+        e => no(e.code === 1 ? 'Location is blocked. Allow it for this site in your browser.' : "Couldn't get your location. Try again."), window.Offline && !Offline.signal() ? { maximumAge: 3e5, timeout: 6e4, enableHighAccuracy: true } : { maximumAge: 3e5, timeout: 15e3 });
     });
   }
   return { from, locate, km };

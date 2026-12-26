@@ -44,6 +44,7 @@ window.areaNow = () => AREA && AREA.id;     // for the Alerts tab
 const HERE = () => AREA || RG;              // town, center
 const areaSpots = () => AREA ? SPOTS.filter(s => areaOf(s) === AREA.id) : SPOTS;
 // ---------- ratings (rate.js, shared with the alerts) ----------
+Offline.kp(window.KP);                     // a newer Kp forecast this phone read itself earlier
 const RT = window.Rater(RG, G, window.KP, SPOTS, Moon, { cloud: CLO, kp: KPO });
 const { DARK, CLEAR, goodAt, cloudAt, sample, merc, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth } = RT;
 
@@ -60,10 +61,14 @@ function framesFromPng(img) {
   return G.frames.map((t, f) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = px[(f * n + i) * 4]; return { t: Date.parse(t), a }; });
 }
 // ---------- timeline: night hours (5 PM to 7 AM local time) for up to 5 nights ----------
-let SL = [], NIGHTS = [];
+let SL = [], NIGHTS = [], OUT = false;     // OUT: the forecast on this phone has run out
 const nightDefault = nt => Math.min(nt.last, nt.first + Math.max(0, 22 - Math.max(17, +F_H23.format(SL[nt.first].t))));  // 10 PM
 function buildTimeline() {
   ({ SL, NIGHTS } = RT.timeline());
+  const F = RT.frames(), end = F[F.length - 1].t + H_MS, n = CLO != null ? SL.length : SL.filter(x => x.t <= end).length;   // an old saved forecast stops where it ends
+  if (!n) { OUT = true; RT.setFrames([{ t: Date.now(), a: new Uint8Array(GW * GH) }]); }   // nothing left of it: spots by darkness only
+  else { SL.length = n; NIGHTS = NIGHTS.filter(nt => nt.first < n); NIGHTS.forEach(nt => { nt.last = Math.min(nt.last, n - 1); }); }
+  document.documentElement.classList.toggle('noforecast', OUT);
   NIGHTS.forEach((nt, i) => { nt.label = i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : F_WD.format(nt.eve); nt.day = dayLabel(nt.eve); nt.full = i < 2 ? nt.label + ', ' + nt.day : nt.day; });
   const h0 = +F_H23.format(SL[0].t);
   S.slot = (h0 >= 21 || h0 <= 7) ? 0 : nightDefault(NIGHTS[0]);
@@ -209,6 +214,7 @@ function overlayTile(ms, L, ti, tj) {
   overlayCache.set(id, c); return c;
 }
 function drawOverlay(ms) {                  // tile edges are rounded to whole screen pixels, so no seams show
+  if (OUT) return;
   const L = !NEW && view.s < 0.6 * ref() ? 2 : 1, U = TILE * L, k = dpr * view.s, X = i => Math.round(i * U * k + dpr * view.tx), Y = j => Math.round(j * U * k + dpr * view.ty);
   const i0 = Math.max(0, Math.floor(-view.tx / view.s / U)), j0 = Math.max(0, Math.floor(-view.ty / view.s / U));
   const i1 = Math.min(Math.ceil(MW / U), Math.ceil((cw - view.tx) / view.s / U)), j1 = Math.min(Math.ceil(MH / U), Math.ceil((ch - view.ty) / view.s / U));
@@ -283,6 +289,7 @@ function draw() {
     boxes.push({ x: sx - bw / 2 - 2, y: sy - 11, w: bw + 4, h: 22 }); shown.push({ s, p, sx, sy, bw, label });
   }
   for (const b of shown) {
+    if (OUT) { ctx.beginPath(); ctx.arc(b.sx, b.sy, 5, 0, 2 * Math.PI); ctx.fillStyle = '#8fd3ff'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#06121a'; ctx.stroke(); pins.push({ s: b.s, x: b.sx, y: b.sy }); continue; }
     const { s, p, sx, sy, bw, label } = b, lv = kpLevel(p.kp), col = KPCOL[lv], faint = p.score < 40 || (NEW ? lv === 0 : Math.round(p.kp) < p.good);
     ctx.globalAlpha = faint ? 0.5 : 1;
     if (lv >= 3 && !faint) {                // Kp 6: slow pulse. Kp 7+: faster and stronger
@@ -398,7 +405,7 @@ function renderTop() {
   const ranked = RT.ranked(ms, AREA);
   const top = ranked[0], o = outlook(top.p);
   $('outlook').innerHTML = `<div class="steps">${STEPS.map((w, i) => `<span class="${i === o.i ? 'on s' + i : ''}">${esc(w)}</span>`).join('')}</div>
-    <p><b>${esc(o.word)}.</b> ${esc(o.advice)} Best${AREA ? ' near ' + esc(AREA.town) : ''}: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
+    <p><b>${esc(o.word)}.</b> ${esc(Offline.old() ? 'Old forecast, so check the sky first.' : o.advice)} Best${AREA ? ' near ' + esc(AREA.town) : ''}: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
   $('top3').innerHTML = ranked.slice(0, 3).map(({ s, p }) => card(s, p, hourLabel(ms))).join('');
   // cloud card: clouds at the clearest spot right now
   const cmin = Math.min(...ranked.map(r => r.p.cloud)), cv = cmin < CLEAR ? ['Clear spots', 'good', 'g'] : cmin < 60 ? ['Some cloud', 'ok', 'o'] : ['Cloudy', 'bad', 'b'];
@@ -418,6 +425,7 @@ function renderTop() {
   else if (!NEW && Math.round(kph) < top.p.good) { pr = Math.round(kph) <= 2 ? `<b>Main problem: quiet aurora</b> (Kp ${Math.round(kph)}). ${top.p.good < 4 ? esc(AREA.town) + ' needs Kp ' + top.p.good + '.' : "Clear sky alone won't show much."}` : `<b>Main problem: aurora a bit weak</b> (Kp ${Math.round(kph)}). Good starts at Kp ${top.p.good} here.`; cls = 'bad'; }
   else if (cmin >= CLEAR) { pr = `<b>Some cloud.</b> Clearest: ${esc(clearest.s.name.split(',')[0])}, ${Math.round(clearest.p.cloud)}%. ${notes.length > 1 ? notes[0] + ' too.' : ''}`; cls = 'ok'; }
   else { pr = `<b>Clear skies.</b> ${tip[0].toUpperCase() + tip.slice(1)} Best: ${esc(top.s.name.split(',')[0])}.`; cls = 'good'; }
+  if (OUT) { pr = '<b>Forecast ran out.</b> Darkest spots only.'; cls = 'bad'; $('outlook').innerHTML = ''; }
   $('problem').className = 'problem ' + cls; $('problem').innerHTML = pr;
 }
 // Small pictures that say what words would: yellow cells for city light (none lit = dark), a ridge for what hides the north.
@@ -426,7 +434,7 @@ function lights(d) {                        // d: darkness 0..1
   const n = Math.max(0, Math.min(5, Math.round((1 - d) * 5 + (d < 0.9 ? 0.2 : -0.2))));
   return `<span class="ic lights" role="img" aria-label="${esc(glowWord(d))}" title="${esc(glowWord(d))}">${lampIcon}${[0, 1, 2, 3, 4].map(i => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`;
 }
-const clouds = c => `<span class="ic" title="Clouds">${cloudIcon(c)}${Math.round(c)}%</span>`;
+const clouds = c => `<span class="ic fc" title="Clouds">${cloudIcon(c)}${Math.round(c)}%</span>`;
 const north = hz => hz === undefined ? '' : `<span class="ic" role="img" aria-label="${esc(viewWord(hz))}" title="${esc(viewWord(hz))}"><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><path d="M0 13.5L5 ${(13 - Math.min(10, hz * 0.45)).toFixed(1)}L9 ${(13 - Math.min(10, hz * 0.3)).toFixed(1)}L15 ${(13 - Math.min(11, hz * 0.55)).toFixed(1)}L22 13.5z" fill="currentColor" opacity=".55"/><path d="M0 13.5h22" stroke="currentColor" stroke-width="1"/></svg>N</span>`;
 const KINDS = { 'Pullout': 'M2 11V3h3.2a2.4 2.4 0 0 1 0 4.8H2', 'Side road': 'M4 13L6 1M10 13L8 1M7 3v1.5M7 7v1.5M7 11v1.5', 'Trailhead': 'M1 12L5 4l3 5 1.5-2.5L13 12z', 'Boat launch': 'M1 9h12l-2 3H3zM7 8V2l4 5H7', 'Viewpoint': 'M1 7s2.3-4 6-4 6 4 6 4-2.3 4-6 4-6-4-6-4zM7 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3' };
 const kindIcon = k => `<svg class="kind" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="${KINDS[k] || KINDS.Pullout}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -438,7 +446,7 @@ function card(s, p, when) {
   const o = outlook(p), faint = p.score < 40 ? ' faint' : '', tw = nightAt(p.ms) < 0.6;
   return `<button class="card ${kpClass(p.kp)}${faint}" data-spot="${esc(s.id)}">
     <span class="score">${p.score}</span>
-    <span class="txt"><b>${esc(s.name)}${Saved.mark(s)}</b><small class="kindrow">${place2(s)}</small><span class="icons"><span class="ic">${esc(when)}</span>${clouds(p.cloud)}${tw ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}</span></span>
+    <span class="txt"><b>${esc(s.name)}${Saved.mark(s)}</b><small class="kindrow">${place2(s)}</small><span class="icons"><span class="ic fc">${esc(when)}</span>${clouds(p.cloud)}${tw ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}</span></span>
     <span class="end">${away(s)}<em>${esc(o.word)}</em></span></button>`;
 }
 // The saved spots of this map, or, after a tap on an alert on a phone that has none saved, the spots that alert is about.
@@ -467,7 +475,7 @@ function hereDark(la, lo) {                 // darkness where someone stands: th
 }
 function strip(name, la, lo, D, ms) {
   const p = pointAt(ms, la, lo, { dark: hereDark(la, lo) }), k = Math.round(p.kp), here = p.dark;
-  const word = nightAt(ms) < 0.6 ? 'Twilight' : p.cloud >= 60 ? 'Cloudy' : k < p.good ? 'Faint, if any' : here < 0.2 ? 'Bright ones may show' : 'You might see it here';
+  const word = OUT ? '' : nightAt(ms) < 0.6 ? 'Twilight' : p.cloud >= 60 ? 'Cloudy' : k < p.good ? 'Faint, if any' : here < 0.2 ? 'Bright ones may show' : 'You might see it here';
   // darker: clearly less light, and not under much more cloud. The quickest to reach wins.
   const far = s => { const d = D.get(s.id); return d.min ?? d.km / 0.8; };
   const R = SPOTS.filter(s => D.has(s.id)).map(s => ({ s, d: D.get(s.id), p: pointAt(ms, s.lat, s.lon, s) })), clear = q => q.p.cloud <= Math.max(CLEAR, p.cloud + 10);
@@ -509,9 +517,9 @@ function openSpot(id) {
     <div class="bars" style="grid-template-columns:repeat(${pts.length},minmax(0,1fr))">${pts.map((q, i) => `<button class="bar ${kpClass(q.kp)} ${slots[i].t === sl.t ? 'sel' : ''}" data-slot="${NIGHTS[sl.n].first + i}" aria-label="${hourLabel(slots[i].t)} score ${q.score}">
       <i style="height:${Math.max(4, q.score)}%"></i><em>${q.score}</em><small>${hourLabel(slots[i].t).replace(/ (AM|PM)/, '')}</small></button>`).join('')}</div>
     ${Plan.buttons(s, sl.t)}
-    <dl><dt>Clouds</dt><dd>${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : (s.view !== undefined ? 'overhead and to the north, ' : '') + 'NWS forecast'})</dd><dt>Sky glow</dt><dd>${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${s.hz !== undefined ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
-    <dt>Moon</dt><dd>${moon}</dd><dt>Kp</dt><dd>${p.kp.toFixed(1)} ${kpWord(p.kp, p.good)}, Good needs about Kp ${p.good} here${NEW ? '' : ' and a clear sky'}</dd>
-    <dt>For photos</dt><dd>${esc(op.word)}. ${esc(op.advice)}</dd></dl>`;
+    <dl><dt class="fc">Clouds</dt><dd class="fc">${Math.round(p.cloud)}% (${NEW ? 'overhead and to the north, Environment Canada' + (isRough(sl.t) ? ', rough this far out' : '') : (s.view !== undefined ? 'overhead and to the north, ' : '') + 'NWS forecast'})</dd><dt>Sky glow</dt><dd>${esc(nightAt(p.ms) < 0.6 ? 'Twilight' : glowWord(p.dark))} (darkness ${Math.round(p.dark * 100)})</dd>${s.hz !== undefined ? `<dt>View north</dt><dd>${esc(viewWord(s.hz))}. ${s.hz < 2 ? 'Clear almost to the horizon.' : `Hills and trees hide about the lowest ${Math.round(s.hz)}°.`}</dd>` : ''}
+    <dt>Moon</dt><dd>${moon}</dd><dt class="fc">Kp</dt><dd class="fc">${p.kp.toFixed(1)} ${kpWord(p.kp, p.good)}, Good needs about Kp ${p.good} here${NEW ? '' : ' and a clear sky'}</dd>
+    <dt class="fc">For photos</dt><dd class="fc">${esc(op.word)}. ${esc(op.advice)}</dd></dl>`;
   $('sheet').hidden = false;
 }
 // for saved.js
@@ -605,11 +613,12 @@ function renderFresh() {
   const mins = Math.max(0, Math.round((Date.now() - at) / 6e4)), ago = mins < 60 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago';
   const same = F_KEY.format(at) === F_KEY.format(Date.now());
   const tm = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(at);
-  el.textContent = working ? 'Getting the newest cloud forecast...' : `Forecast updated ${same ? 'today' : F_WD.format(at)} ${tm} ${NEW ? RG.tzName : 'Alaska time'} (${ago})`;
+  el.textContent = `Forecast updated ${same ? 'today' : F_WD.format(at)} ${tm} ${NEW ? RG.tzName : 'Alaska time'} (${ago})${working ? ', getting a newer one...' : ''}`;
+  Offline.show(at);                         // offline.js: the strip with the age, when there is no signal or the forecast is old
   el.classList.toggle('old', !working && mins > 13 * 60);
 }
 function goDirect() {
-  if (NEW || working || !window.Worker) return;
+  if (NEW || working || !window.Worker || navigator.onLine === false) return;
   working = true; renderFresh();
   const w = new Worker('nws.js' + (window.APPV || '')), end = () => { working = false; w.terminate(); clearTimeout(tm); renderFresh(); }, tm = setTimeout(end, 9e4);
   w.onerror = end;
@@ -617,7 +626,7 @@ function goDirect() {
     const r = e.data;
     if (r.frames && r.issued >= Date.parse(G.cloudsIssued || 0)) {
       const t = SL.length ? SL[S.slot].t : null;
-      RT.setFrames(r.frames); G.cloudsIssued = new Date(r.issued).toISOString(); G_UPDATED = direct = Date.now();
+      RT.setFrames(r.frames); G.cloudsIssued = new Date(r.issued).toISOString(); G_UPDATED = direct = Date.now(); Offline.keepClouds(r, direct);
       overlayCache.clear(); buildTimeline();
       if (t !== null) { const i = SL.findIndex(x => x.t >= t); if (i >= 0) S.slot = i; }
       setupSlider(); if (!ready) begin(); else renderAll();
@@ -630,13 +639,15 @@ let lastCheck = Date.now();
 function checkFresh() {                     // the page comes back on screen, or stays open: newer data may be out
   renderFresh();
   if (document.hidden || Date.now() - lastCheck < 5 * 6e4) return; lastCheck = Date.now();
-  fetch('data/updated.json?' + lastCheck, { cache: 'no-store' }).then(r => r.json()).then(j => {
+  fetch('data/updated.json?' + lastCheck, { cache: 'no-store', signal: AbortSignal.timeout?.(2e4) }).then(r => r.json()).then(j => {
+    Offline.heard(true); renderFresh();
     let tried = null; try { tried = sessionStorage.getItem('aurora.reload'); } catch (e) { tried = j.updated; }
     if (Date.parse(j.updated) > G_UPDATED + 10 * 6e4 && tried !== j.updated && !document.getElementById('tour')) { sessionStorage.setItem('aurora.reload', j.updated); location.reload(); }   // once per update
     else if (behind()) goDirect();
-  }).catch(() => { if (behind()) goDirect(); });
+  }).catch(() => { Offline.heard(false); renderFresh(); if (behind()) goDirect(); });
 }
 setInterval(checkFresh, 6 * 6e4);
+Offline.onchange = back => { renderFresh(); if (back) { lastCheck = 0; checkFresh(); } };   // signal lost or back
 
 // ---------- share the plan (plan.js) ----------
 function paintMap(c, v, ms) {               // terrain, clouds, light glow and roads on another canvas, for the plan's small map
@@ -650,7 +661,7 @@ function paintMap(c, v, ms) {               // terrain, clouds, light glow and r
 Plan.init({
   esc, dist, place: place2, kpClass, toMap, inMap, areaOf, outlook, AREAS, MW, MH, spots: SPOTS, paint: paintMap,
   pointAt: (ms, s) => pointAt(ms, s.lat, s.lon, s), first: () => SL[0].t,
-  nightOf: t => { const key = F_KEY.format(t - 12 * H_MS), i = NIGHTS.findIndex(n => n.key === key); return i < 0 || t > SL[NIGHTS[i].last].t ? null : { i, wd: F_WD.format(NIGHTS[i].eve), full: NIGHTS[i].full }; },
+  nightOf: t => { if (OUT) return null; const key = F_KEY.format(t - 12 * H_MS), i = NIGHTS.findIndex(n => n.key === key); return i < 0 || t > SL[NIGHTS[i].last].t ? null : { i, wd: F_WD.format(NIGHTS[i].eve), full: NIGHTS[i].full }; },
   icons: (s, p) => `${clouds(p.cloud)}${nightAt(p.ms) < 0.6 ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}<span class="ic">Kp ${Math.round(p.kp)}</span>`,
   body: h => { $('sheetbody').innerHTML = h; }, show: () => { $('sheet').hidden = false; }, hide: closeSheet, center: at => { S.at = at; S.tab = 'map'; renderAll(); }
 });
@@ -673,16 +684,18 @@ function begin() { buildRoads(); buildBright(); ready = true; renderAll(); markA
 function start() {
   regionText();
   const h = location.hash.slice(1); if (['map', 'spots', 'space', 'alerts'].includes(h)) S.tab = h;
-  const imgC = new Image(); let n = 0;
+  const imgC = new Image(); let n = 0, own = null;     // own: clouds this phone read straight from the Weather Service earlier
   const go = () => {
-    if (++n < 3) return;
+    if (++n < 4) return;
     try { RT.setFrames(G.frames && imgC.naturalWidth ? framesFromPng(imgC) : legacyFrames()); } catch (e) { RT.setFrames(G.clouds ? legacyFrames() : []); }
+    if (own && own.issued > Date.parse(G.cloudsIssued || 0)) { RT.setFrames(own.frames); G.cloudsIssued = new Date(own.issued).toISOString(); G_UPDATED = direct = own.at; }
     if (!RT.frames().length) { $('outlook').textContent = NEW ? 'Cloud data did not load. Try reloading.' : 'Getting the cloud forecast...'; goDirect(); return; }
-    buildTimeline(); setupSlider(); begin(); openSaved(); if (behind() || Q.has('direct')) goDirect();   // ?direct tests the fallback
+    renderFresh(); buildTimeline(); setupSlider(); begin(); openSaved(); if (behind() || Q.has('direct')) goDirect();   // ?direct tests the fallback
   };
   imgT.onload = imgL.onload = imgC.onload = go; imgC.onerror = go;
   const v = '?v=' + encodeURIComponent(G.updated || ''); imgT.src = RG.dir + (RG.terrain || 'terrain.jpg') + v; imgL.src = RG.dir + (RG.light || 'light.png') + v;
   if (G.frames) imgC.src = RG.dir + 'clouds.png' + v; else go();
+  Offline.clouds(G_UPDATED).then(r => { own = r; }).finally(go);
   // Live Kp refresh where the browser allows it; the hourly job keeps data/kp.js fresh either way.
   fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json').then(r => r.json()).then(j => {
     if (!Array.isArray(j) || !j.length) return;
@@ -691,7 +704,7 @@ function start() {
     if (rows.length < 8) return;
     const lastT = rows[rows.length - 1].t, longR = KPR.filter(r => r.type === 'l' && r.t > lastT);
     KPR.length = 0; KPR.push(...rows.filter(r => r.t >= Date.now() - 36 * H_MS), ...longR);
-    KP.fetched = new Date().toISOString(); KP.live = true; if (ready) renderAll();
+    KP.fetched = new Date().toISOString(); KP.live = true; Offline.keepKp(KP.fetched, KPR); if (ready) renderAll();
   }).catch(() => {});
 }
 start();
