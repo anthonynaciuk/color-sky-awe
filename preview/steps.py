@@ -23,6 +23,8 @@ g.locator('#spotlist .card').last.click();g.wait_for_timeout(300);shot(g,'11one'
 g.click('[data-goregion=edmonton]');g.wait_for_timeout(2500);shot(g,'12edmonton');log.append(g.url)
 i=page(I);go(i,'kp=6&sim=clear&near=portage','spots');shot(i,'13iphone-from-alert');i.locator('#spotlist .card').first.click();i.click('[data-save]');i.click('[data-spot-alert=good]');i.wait_for_timeout(200);shot(i,'14iphone-alert')
 i.click('[data-save]');i.wait_for_timeout(200);shot(i,'15iphone-unsaved')
+go(i,'kp=6&sim=clear','spots');i.locator('#spotlist .card').nth(1).click();i.wait_for_timeout(300);i.evaluate("document.querySelector('.acts')?.scrollIntoView({block:'end'})");shot(i,'17with-plan');log.append('plan buttons '+str(i.locator('.acts .btn').count()))
+T=page(A);go(T,'kp=5&sim=clear');T.evaluate("localStorage.removeItem('aurora.tour.v1')")
 # broken storage
 b2=page(A);b2.add_init_script("Storage.prototype.setItem=()=>{throw new Error('full')}");go(b2,'kp=5&sim=clear','spots');b2.locator('#spotlist .card').first.click();b2.click('[data-save]');b2.wait_for_timeout(200);shot(b2,'16nostorage')
 t=page(A);t.add_init_script("try{localStorage.setItem('aurora.saved.v1','{\"spots\":[null,{\"x\":1}],\"on\":5}')}catch(e){}");go(t,'kp=5&sim=clear','spots');log.append('junk ok '+str(t.locator('#spotlist .card').count()))
