@@ -1,6 +1,7 @@
 // Web worker: reads the newest National Weather Service cloud forecast for Alaska straight from NOAA's public copy on AWS.
 // app.js starts it only when the site's own copy is from before the last 4 AM or 4 PM Alaska time (GitHub's timer can run late).
-// In: {w, h, bbox}. Out: {frames: [{t, a}], issued} with cloud % per map cell, same averaging as tools/refresh.py.
+// It is averaged with ECMWF's forecast from the site's last refresh (data/ecmwf.json, a run half a day older is still good).
+// In: {w, h, bbox}. Out: {frames: [{t, a}], issued, ecmwf: run or null} with cloud % per map cell, same math as tools/refresh.py.
 // NDFD files are GRIB2: polar stereographic grid, complex packing with spatial differencing (template 5.3).
 const FILES = ['VP.001-003', 'VP.004-007'].map(v => 'https://noaa-ndfd-pds.s3.amazonaws.com/opnl/AR.alaska/' + v + '/ds.sky.bin');
 function unpack(b, s5, s7, n) {              // section 5 and 7 offsets -> Float32Array of values in file order, NaN = missing
@@ -44,8 +45,28 @@ function cells(b, s3, G) {                   // for each map cell the nearest fo
   }
   return { idx, nx, ny, snake: !!(scan & 16) };
 }
+const NWS_ALONE = 1.13, H = 36e5;            // same as in tools/refresh.py
+async function ecmwf(G) {                    // (time) -> cloud % per map cell, null outside the forecast
+  const r = await fetch('data/ecmwf.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+  const E = await r.json(), run = Date.parse(E.run); if (Date.now() - run > 36 * H) throw new Error('old');
+  const c = Uint8Array.from(atob(E.cloud), x => x.charCodeAt(0)), T = E.times.map(Date.parse), n = E.w * E.h, [X0, Y0, X1, Y1] = G.bbox;
+  const lim = (v, hi) => Math.max(0, Math.min(hi - 1.001, v)), xs = [], ys = [];
+  for (let i = 0; i < G.w; i++) xs.push(lim(((X0 + (i + 0.5) / G.w * (X1 - X0)) / 20037508.34 * 180 - E.west) / E.step, E.w));
+  for (let j = 0; j < G.h; j++) ys.push(lim((E.north - (2 * Math.atan(Math.exp((Y1 - (j + 0.5) / G.h * (Y1 - Y0)) / 6378137)) * 180 / Math.PI - 90)) / E.step, E.h));
+  const at = t => {
+    if (t < T[0] || t > T[T.length - 1]) return null;
+    let i = 0; while (i + 1 < T.length && T[i + 1] <= t) i++;
+    const k = Math.min(i + 1, T.length - 1), w = i === k ? 0 : (t - T[i]) / (T[k] - T[i]), g = p => c[i * n + p] * (1 - w) + c[k * n + p] * w, out = new Float32Array(G.w * G.h);
+    for (let j = 0; j < G.h; j++) for (let m = 0; m < G.w; m++) {
+      const y = Math.floor(ys[j]), x = Math.floor(xs[m]), v = ys[j] - y, u = xs[m] - x, p = y * E.w + x;
+      out[j * G.w + m] = (g(p) * (1 - u) + g(p + 1) * u) * (1 - v) + (g(p + E.w) * (1 - u) + g(p + E.w + 1) * u) * v;
+    }
+    return out;
+  };
+  return { run: E.run, T, at };
+}
 async function load(G) {
-  const seen = new Map(); let issued = null;
+  const seen = new Map(), second = ecmwf(G).catch(() => null); let issued = null;
   for (let f = 0; f < FILES.length; f++) {
     let b;
     try { const r = await fetch(FILES[f], { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); b = new Uint8Array(await r.arrayBuffer()); } catch (e) { if (!f) throw e; continue; }
@@ -59,19 +80,27 @@ async function load(G) {
       if (!f && !issued) issued = ref;
       if (!seen.has(t) && unit) {
         C ||= cells(b, at[3], G);
-        const v = unpack(b, at[5], at[7], C.nx * C.ny), a = new Uint8Array(G.w * G.h), pos = (y, x) => y * C.nx + (C.snake && y & 1 ? C.nx - 1 - x : x);
+        const v = unpack(b, at[5], at[7], C.nx * C.ny), a = new Float32Array(G.w * G.h), pos = (y, x) => y * C.nx + (C.snake && y & 1 ? C.nx - 1 - x : x);
         for (let i = 0; i < a.length; i++) {
           let s = 0, n = 0; const y = Math.floor(C.idx[i] / C.nx), x = C.idx[i] % C.nx;
           if (C.idx[i] >= 0) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const z = v[pos(y + dy, x + dx)]; if (z === z) { s += z; n++; } }
-          a[i] = n ? Math.max(0, Math.min(100, Math.round(s / n))) : 50;
+          a[i] = n ? s / n : 50;
         }
         seen.set(t, a);
       }
       p = end;
     }
   }
-  const frames = [...seen].filter(([t]) => t >= Date.now() - 6 * 36e5).sort((a, b) => a[0] - b[0]).map(([t, a]) => ({ t, a }));
-  if (frames.length < 6) throw new Error('too few frames');
-  return { frames, issued };
+  const N = [...seen].filter(([t]) => t >= Date.now() - 6 * H).sort((a, b) => a[0] - b[0]);
+  if (N.length < 6) throw new Error('too few frames');
+  const E = await second, last = N[N.length - 1][0], times = new Set(N.map(x => x[0]));
+  if (E) for (const t of E.T) if (t > N[0][0] && t < last) times.add(t);      // a frame every 3 hours after day 3 too
+  const frames = [...times].sort((a, b) => a - b).filter(t => t <= Date.now() + 150 * H).map(t => {
+    let i = 0; while (i + 1 < N.length && N[i + 1][0] <= t) i++;
+    const k = Math.min(i + 1, N.length - 1), w = i === k ? 0 : (t - N[i][0]) / (N[k][0] - N[i][0]), e = E && E.at(t), a = new Uint8Array(G.w * G.h);
+    for (let p = 0; p < a.length; p++) { const f = N[i][1][p] * (1 - w) + N[k][1][p] * w; a[p] = Math.max(0, Math.min(100, Math.round(e ? (f + e[p]) / 2 : f * NWS_ALONE))); }
+    return { t, a };
+  });
+  return { frames, issued, ecmwf: E ? E.run : null };
 }
 if (typeof WorkerGlobalScope !== 'undefined') onmessage = e => load(e.data).then(r => postMessage(r), err => postMessage({ error: String(err) }));

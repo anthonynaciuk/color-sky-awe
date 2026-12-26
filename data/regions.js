@@ -1,7 +1,7 @@
 window.REGIONS = {
   "alaska": {
     "name": "Alaska", "center": [61.5, -149.5], "dir": "data/", "tz": "America/Anchorage", "terrain": "terrain.webp", "light": "light.webp",
-    "goodKp": 4,
+    "goodKp": 4, "sky": {"clear": 40, "perfect": 20},
     "bands": [
       {"goodKp": 2, "from": "Nenana and Delta Junction", "line": [[64.47, -149.09], [63.95, -145.73]]},
       {"goodKp": 3, "from": "Cantwell and Glennallen", "line": [[63.30, -148.95], [62.02, -145.55]]}

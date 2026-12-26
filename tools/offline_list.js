@@ -1,5 +1,6 @@
 // Writes files.json into the staged site: every published file with its fingerprint, for sw.js (works without signal).
 //   node tools/offline_list.js _site
+// data/ecmwf.json is left out: only the backup in nws.js reads it, and that needs signal anyway.
 // Nothing to maintain: whatever is in the site is on the list. A phone keeps the shared files and the regions it has opened.
 // A file is a region's when it sits in that region's folder. Alaska's folder is data/ itself, so there a file is Alaska's when
 // another region has one by the same name (terrain, light, places...), and shared otherwise.
@@ -7,7 +8,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), vm
 const site = process.argv[2] || '_site', box = {}; box.window = box;
 vm.runInNewContext(fs.readFileSync(path.join(site, 'data/regions.js'), 'utf8'), box);
 const R = Object.entries(box.REGIONS).map(([id, r]) => ({ id, dir: r.dir })).sort((a, b) => b.dir.length - a.dir.length);
-const all = (d = '') => fs.readdirSync(path.join(site, d), { withFileTypes: true }).flatMap(x => x.isDirectory() ? all(d + x.name + '/') : [d + x.name]).filter(f => !['files.json', 'sw.js'].includes(f) && !f.split('/').pop().startsWith('.')).sort();
+const all = (d = '') => fs.readdirSync(path.join(site, d), { withFileTypes: true }).flatMap(x => x.isDirectory() ? all(d + x.name + '/') : [d + x.name]).filter(f => !['files.json', 'sw.js', 'data/ecmwf.json'].includes(f) && !f.split('/').pop().startsWith('.')).sort();
 const list = all(), stem = (f, dir) => f.slice(dir.length).replace(/\.[^.]*$/, '');
 const inside = new Map(R.map(r => [r.id, list.filter(f => f.startsWith(r.dir) && !R.some(o => o !== r && o.dir.length > r.dir.length && f.startsWith(o.dir)))]));
 const nested = r => R.some(o => o !== r && o.dir.startsWith(r.dir));

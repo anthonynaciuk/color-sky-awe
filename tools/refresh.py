@@ -1,11 +1,13 @@
 # Data refresh for the aurora pilot. Runs in GitHub Actions.
-# Rewrites data/kp.js (NOAA SWPC Kp 3-day forecast + 27-day outlook), data/clouds.png (NWS NDFD Alaska sky cover,
-# all forecast hours for about 7 days, one frame per hour stacked top to bottom) and the frame times in data/grids.js.
-# Both sources are US Government works: public domain, commercial use allowed.
+# Rewrites data/kp.js (NOAA SWPC Kp 3-day forecast + 27-day outlook), data/clouds.png (the average of the NWS NDFD Alaska
+# sky cover and ECMWF's cloud cover, one frame every 3 hours stacked top to bottom), the frame times in data/grids.js and
+# data/ecmwf.json (the ECMWF half alone, for the backup in nws.js). Why the average: README, "Clouds in Alaska".
+# NOAA's data is public domain. ECMWF's is CC BY 4.0: commercial use allowed, ECMWF must be named (index.html, credits).
 # The darkness grid and the map rasters are kept as they are (see tools/process.py for how they were made).
 # Needs: numpy, scipy, pygrib, pillow.  Usage: python tools/refresh.py <site folder>
 import sys, os, json, math, base64, urllib.request, datetime as dt
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import ecmwf
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 DATA = os.path.join(ROOT, 'data')
@@ -68,6 +70,18 @@ def load_grids():
     return json.loads(s)
 
 
+NWS_ALONE = 1.13        # where only the NWS has a forecast: its numbers run lower than the average for the same sky. Same in nws.js
+
+def second_opinion():                                 # ECMWF: the newest run, else the one that is online now, else None
+    try: E = ecmwf.fetch(NOW); how = 'new'
+    except Exception as e:
+        print('ECMWF skipped:', e)
+        try: E = ecmwf.unpack(json.loads(get(LIVE + 'ecmwf.json'))); how = 'the one online now'
+        except Exception as e2: print('and no earlier copy:', e2); return None
+        if NOW - E['run'] > dt.timedelta(hours=36): print('and the copy online is too old:', E['run']); return None
+    print('ECMWF: run %s to %s (%s)' % (E['run'], E['times'][-1], how)); return E
+
+
 def refresh_clouds(G):
     import pygrib
     from scipy.spatial import cKDTree
@@ -111,14 +125,25 @@ def refresh_clouds(G):
     tree = cKDTree(xyz(lats.ravel()[idx], lons.ravel()[idx]))
     _, nn = tree.query(xyz(tlat.ravel(), tlon.ravel()), k=9)   # ~3 km source cells, ~5 km map cells
     src = idx[nn]
-    stack = []
-    for t, v in msgs:
-        f = np.nanmean(v.ravel()[src], 1)
-        f = np.nan_to_num(f, nan=50.0).reshape(GH, GW)
+    nws = [(t, np.nan_to_num(np.nanmean(v.ravel()[src], 1), nan=50.0).reshape(GH, GW)) for t, v in msgs]
+    E = second_opinion()
+    times = {t for t, _ in nws}                       # the NWS has a frame every 6 hours after day 3, ECMWF every 3
+    if E: times |= {t for t in E['times'] if nws[0][0] < t < nws[-1][0]}
+    times = sorted(t for t in times if t <= NOW + dt.timedelta(days=6, hours=6))     # the app shows 5 nights
+    stack, both = [], 0
+    for t in times:
+        i = max(k for k, (x, _) in enumerate(nws) if x <= t); j = min(i + 1, len(nws) - 1)
+        w = 0 if i == j else (t - nws[i][0]) / (nws[j][0] - nws[i][0])
+        f = nws[i][1] * (1 - w) + nws[j][1] * w
+        e = ecmwf.at(E, t, tlat, tlon) if E else None
+        f = f * NWS_ALONE if e is None else (f + e) / 2; both += e is not None
         stack.append(np.clip(np.round(f), 0, 100).astype(np.uint8))
+    if E: json.dump(ecmwf.pack(E), open(os.path.join(DATA, 'ecmwf.json'), 'w'), separators=(',', ':'))
+    print('%d of %d frames are the average of both forecasts' % (both, len(stack)))
     Image.fromarray(np.vstack(stack), 'L').save(os.path.join(DATA, 'clouds.png'), optimize=True)
     G.pop('clouds', None); G.pop('nights', None)
-    G['frames'] = [t.strftime('%Y-%m-%dT%H:%MZ') for t, _ in msgs]
+    G['frames'] = [t.strftime('%Y-%m-%dT%H:%MZ') for t in times]
+    G['ecmwfRun'] = E['run'].strftime('%Y-%m-%dT%H:%MZ') if E else None
     G['cloudsIssued'] = issued.strftime('%Y-%m-%dT%H:%M:%SZ') if issued else None
     G['updated'] = NOW.strftime('%Y-%m-%dT%H:%M:%SZ')
     open(os.path.join(DATA, 'grids.js'), 'w').write('window.GRIDS=' + json.dumps(G, separators=(',', ':')) + ';\n')
@@ -130,7 +155,9 @@ def keep_live(G):                                     # no new forecast: carry o
     s = get(LIVE + 'grids.js').decode(); L = json.loads(s[s.index('=') + 1:].strip().rstrip(';'))
     if L['bbox'] != G['bbox'] or L['grid'] != G['grid'] or not L.get('frames'): raise RuntimeError('the live copy has another map size')
     open(os.path.join(DATA, 'clouds.png'), 'wb').write(get(LIVE + 'clouds.png'))
-    G.update({k: L.get(k) for k in ('frames', 'cloudsIssued', 'updated')})
+    G.update({k: L.get(k) for k in ('frames', 'cloudsIssued', 'updated', 'ecmwfRun')})
+    try: open(os.path.join(DATA, 'ecmwf.json'), 'wb').write(get(LIVE + 'ecmwf.json'))
+    except Exception as e: print('no ecmwf.json online:', e)
     open(os.path.join(DATA, 'grids.js'), 'w').write('window.GRIDS=' + json.dumps(G, separators=(',', ':')) + ';\n')
 
 

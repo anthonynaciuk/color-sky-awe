@@ -4,7 +4,8 @@
 window.Rater = (RG, G, KP, SPOTS, Moon, TEST = {}) => {
 const GW = G.grid.w, GH = G.grid.h, [X0, Y0, X1, Y1] = G.bbox;
 const NEW = !!RG.radiusKm, GOOD = RG.goodKp, AREAS = RG.areas || null;   // NEW: a radius around a town, with computed spots
-const H_MS = 3600e3, CLEAR = 25;            // cloud % below which a spot counts as clear (no hatching, outline allowed)
+const H_MS = 3600e3;
+const { clear: CLEAR, perfect: PERFECT } = RG.sky || { clear: 25, perfect: 15 };   // cloud % that counts as clear (no hatching, outline allowed) and as a perfect sky. Alaska's: README, "Clouds in Alaska"
 const DARK = Uint8Array.from(atob(G.dark), c => c.charCodeAt(0));
 const fmt = o => new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: RG.tz }, o));
 const F_H23 = fmt({ hour: 'numeric', hourCycle: 'h23' }), F_KEY = fmt({ year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -76,7 +77,6 @@ function pointAt(ms, lat, lon, s) {
   const moonBright = alt > 0 ? ill * Math.min(1, Math.sin(alt * Math.PI / 180) * 2.5) : 0;
   return { ms, cloud, dark, view, score: Math.round(100 * clear * dark * view), kp, good: goodAt(lat, lon), moonAlt: alt, moonIll: ill, moonBright };
 }
-const PERFECT = 15;                         // cloud % that still counts as a perfect sky
 const STEPS = ["Won't see it", 'Long shot', 'Fair', 'Good', 'Exceptional'];
 const ADVICE = {
   see:   ['Stay home.', "Only if you're already somewhere dark.", 'Worth a short drive.', 'Go to the best spot in your drive time.', 'Drop everything and go.'],
@@ -125,7 +125,7 @@ const worth = (s, p) => p.score - (s.view === undefined ? 0 : (s.km ?? milesFrom
   - (NEW ? 0 : 10 * Math.max(0, p.good - Math.round(p.kp)));
 // every spot of an area (or of the whole region) at one hour, best first. The first one carries the verdict on top of the app.
 const ranked = (ms, area) => SPOTS.filter(s => !area || areaOf(s) === area.id).map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => worth(b.s, b.p) - worth(a.s, a.p));
-return { DARK, CLEAR, setFrames: f => { FRAMES = f; cloudCache.clear(); }, frames: () => FRAMES, goodAt, cloudAt, sample, merc, timeline, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth, ranked };
+return { DARK, CLEAR, PERFECT, setFrames: f => { FRAMES = f; cloudCache.clear(); }, frames: () => FRAMES, goodAt, cloudAt, sample, merc, timeline, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth, ranked };
 };
 
 // ---------- alerts: what people can pick, the ntfy topic for each pick, and what an alert says ----------
@@ -143,7 +143,7 @@ window.Alerts = (() => {
     const [la, lo] = area ? area.at : RG.center, low = t => -Moon.sunAltitude(new Date(t), la, lo);
     return SL.filter(x => x.n === 0 && (low(x.t) - 6) / 6 >= 0.6).map(({ t }) => {
       const list = R.ranked(t, area), top = list[0], o = R.outlook(top.p);
-      return { t, i: o.i, word: o.word, kp: Math.max(0, Math.min(9, Math.round(top.p.kp))), score: top.p.score, cloud: Math.min(...list.map(x => x.p.cloud)), spot: top.s.name };
+      return { t, i: o.i, word: o.word, kp: Math.max(0, Math.min(9, Math.round(top.p.kp))), score: top.p.score, cloud: Math.min(...list.map(x => x.p.cloud)), clear: R.CLEAR, spot: top.s.name };
     });
   }
   // the best hour that meets the pick (rating and Kp in the same hour), or null: no alert tonight
@@ -151,6 +151,6 @@ window.Alerts = (() => {
     .reduce((a, b) => !a || b.i - a.i > 0 || b.i === a.i && (b.kp > a.kp || b.kp === a.kp && b.score > a.score) ? b : a, null);
   // as few words as possible
   const text = (h, { rating, kp }, townGood) => rating ? `${h.word} tonight${kp ? ', Kp ' + h.kp : ''}.`
-    : `Kp ${h.kp} tonight, ${h.cloud >= 60 ? 'but cloudy' : h.kp < townGood ? 'but weak here' : h.cloud >= 25 ? 'some cloud' : 'clear'}.`;
+    : `Kp ${h.kp} tonight, ${h.cloud >= 60 ? 'but cloudy' : h.kp < townGood ? 'but weak here' : h.cloud >= (h.clear || 25) ? 'some cloud' : 'clear'}.`;
   return { RATINGS, KPS, PICKS, PREFIX, name, topic, places, hours, match, text };
 })();
