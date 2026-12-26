@@ -47,6 +47,7 @@
         <div id="spotlist" style="display:grid;gap:6px"></div>
         <ul class="key">
           <li><span class="k score">85</span>0 to 100: clear, dark, open north</li>
+          <li><span class="k saved"><svg class="star on" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l1.95 4 4.35.62-3.15 3.1.75 4.38L8 11.63 4.1 13.7l.75-4.38L1.7 6.22l4.35-.62z"/></svg></span>Saved. Stays on this phone only</li>
           <li><span class="k ic lights"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span>City light, mostly toward the north. Fewer lit is darker</li>
           <li><span class="k">~18 min</span>By road at everyday speeds. Snow and traffic take longer</li>
         </ul>
@@ -73,6 +74,11 @@
     <section class="view" id="v-alerts" hidden>
       <div class="panel">
         <h2>Alerts</h2>
+        <div class="seg full" role="group" aria-label="Alerts for"><button data-al-side="area">Area</button><button data-al-side="spots">Saved spots</button></div>
+        <div id="al-spots" hidden><div id="al-spotlist"></div>
+          <p class="muted">For a Kp alert, use Area. Kp is about the same all over it.</p>
+          <p class="muted">Alert names are public, so a fake is possible. Real ones only open this app.</p></div>
+        <div id="al-area">
         <h3>Where</h3><div class="seg wrap" id="al-place" role="group" aria-label="Place"></div>
         <h3>Rating</h3><div class="seg full" id="al-rating" role="group" aria-label="Rating"></div>
         <h3>Kp</h3><div class="seg full" id="al-kp" role="group" aria-label="Kp level"></div>
@@ -87,6 +93,7 @@
           </ol>
           <p class="muted">Changing your pick gives you a new name. Remove the old one in ntfy, or you get both.</p>
           <p class="muted">These names are public. Anyone who knows one can read it or post to it, so a fake is possible. Real alerts only open this app. Don't send a test from ntfy: everyone on that name gets it. ntfy is a separate service with its own <a href="https://docs.ntfy.sh/terms/" target="_blank" rel="noopener">terms</a> and <a href="https://docs.ntfy.sh/privacy/" target="_blank" rel="noopener">privacy policy</a>.</p>
+        </div>
         </div>
       </div>
     </section>
