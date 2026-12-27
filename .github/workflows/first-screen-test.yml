@@ -1,4 +1,4 @@
-name: First screen test (branch first-screen-test only)
+name: First screen live check (branch first-screen-test only)
 on:
   push:
     branches: [first-screen-test]
@@ -10,8 +10,8 @@ jobs:
     strategy: { fail-fast: false, matrix: { br: [chrome, webkit] } }
     steps:
       - uses: actions/checkout@v5
-      - run: pip install -q numpy scipy pillow && python3 first-test/fake.py 3 && npm i --no-save playwright >/dev/null
+      - run: npm i --no-save playwright >/dev/null
       - if: matrix.br == 'webkit'
         run: npx playwright install --with-deps webkit >/dev/null 2>&1
-      - run: node first-test/t.mjs
+      - run: node live-test/t.mjs
         env: { BR: '${{ matrix.br }}' }
