@@ -1,0 +1,17 @@
+name: Live check (branch live-check only)
+on:
+  push:
+    branches: [live-check]
+permissions: { contents: read }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy: { fail-fast: false, matrix: { br: [chrome, webkit] } }
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm i --no-save playwright >/dev/null
+      - if: matrix.br == 'webkit'
+        run: npx playwright install --with-deps webkit >/dev/null 2>&1
+      - run: node live-check/t.mjs
+        env: { BR: '${{ matrix.br }}' }
