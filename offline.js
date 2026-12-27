@@ -36,7 +36,7 @@ window.Offline = (() => {
   }
   function regions() {                      // without signal, only regions that are on the phone can be picked
     const have = read('aurora.offline.v1') || [], sel = document.getElementById('region');
-    if (sel && window.REGION) for (const o of sel.options) { const no = !signal && !have.includes(o.value) && o.value !== REGION.id; o.disabled = no; o.textContent = REGIONS[o.value].name + (no ? ', not saved' : ''); }
+    if (sel && window.REGION) for (const o of sel.options) { const r = o.value.split('/')[0], no = !signal && !have.includes(r) && r !== REGION.id; o.disabled = no; o.textContent = o.dataset.name + (no ? ', not saved' : ''); }
   }
 
   // ---------- the strip ----------

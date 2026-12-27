@@ -3,6 +3,7 @@
 Plain HTML, CSS and JavaScript. No build step. Open index.html in Chrome to run it.
 
 Files
+- First screen: header, map, legend and time slider fit any phone without scrolling. The map takes the height the rest leaves (.first in style.css).
 - index.html, style.css: layout and look (map style 12: weighted cloud hatching, blue clear-pocket outlines, yellow light glow on black terrain).
 - app.js: everything the app does: scores, 5-step outlook, map drawing, hour slider, spot sheet, space weather.
 - rate.js: how a night is rated (score, verdict), shared by the app and the alerts. alerts-ui.js: the Alerts tab.
@@ -38,6 +39,7 @@ Alaska score = 100 x (1 - cloud/100) x darkness x how open the view north is.
 
 59.4 to 66.2 N, 151.8 to 142.7 W: the first Southcentral box doubled to the north and to the east, same detail (about 2.5 km cells).
 - Areas (data/regions.js, "areas"): Anchorage, Denali, Fairbanks, Glennallen, Valdez. The verdict and lists are about the area in the middle of the map. ?area=fairbanks opens one directly.
+  The menu at the top lists every area and region, so more places never need more room on the screen. It also shows the area the map is on.
 - Kp levels ("goodKp" and "bands"): the lowest Kp that can rate Good. 4 in the south, 3 from Cantwell and Glennallen north, 2 from Nenana and Delta Junction north. Right at that Kp only under a perfect sky ("sky" in regions.js, 20% cloud or less). Each is one number in regions.js.
 - To rebuild: tools/build_alaska.py (terrain), tools/build_places_alaska.py (roads and towns), then tools/build_dark_alaska.py and tools/build_spots_alaska.py.
 

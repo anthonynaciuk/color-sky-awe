@@ -36,10 +36,7 @@ let ME = null;                              // {at: [lat, lon], d: Map(spot id -
 // ---------- Alaska's areas and Kp bands ----------
 const AREAS = RG.areas || null, AKEY = 'aurora.area.v1';
 let AREA = null;                            // the area the verdict and lists are about; follows the map
-if (AREAS) {
-  let k = Q.get('area'); try { k ||= localStorage.getItem(AKEY); } catch (e) {}
-  AREA = AREAS.find(a => a.id === k) || AREAS[0];
-}
+if (AREAS) AREA = AREAS.find(a => a.id === RG.startArea) || AREAS[0];   // boot.js: from the link, or the last one used
 window.areaNow = () => AREA && AREA.id;     // for the Alerts tab
 const HERE = () => AREA || RG;              // town, center
 const areaSpots = () => AREA ? SPOTS.filter(s => areaOf(s) === AREA.id) : SPOTS;
@@ -225,7 +222,8 @@ function drawOverlay(ms) {                  // tile edges are rounded to whole s
 function resize() {
   const r = cv.parentElement.getBoundingClientRect(); if (!r.width || !r.height) return;
   dpr = Math.min(2, window.devicePixelRatio || 1);
-  const first = !cw; cw = r.width; ch = r.height;
+  const first = !cw; if (!first) { view.tx += (r.width - cw) / 2; view.ty += (r.height - ch) / 2; }   // what was in the middle stays there
+  cw = r.width; ch = r.height;
   cv.width = cw * dpr; cv.height = ch * dpr; cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
   if (first) fitView(); clamp(); draw();
 }
@@ -248,7 +246,8 @@ function setArea(a) {
   AREA = a; try { localStorage.setItem(AKEY, a.id); } catch (e) {}
   renderTop(); renderSpots(); renderSpace(); markArea(); requestAnimationFrame(updateBar); return true;
 }
-const markArea = () => document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('on', !!AREA && b.dataset.area === AREA.id));
+const markArea = () => { document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('on', !!AREA && b.dataset.area === AREA.id)); if (AREA) window.showPlace(AREA.id); };
+window.goArea = id => { if (!ready) { AREA = AREAS.find(a => a.id === id); markArea(); return; } S.near = S.saved = false; if (!setArea(AREAS.find(a => a.id === id))) renderSpots(); if (cw) goTo(AREA.center); else S.at = AREA.center; draw(); window.areaChanged?.(); };   // the menu at the top, or the row on Spots
 function followMap() {                      // after a pan or zoom, the verdict moves to the area in the middle of the map
   if (!AREAS || view.s < 0.8 * ref()) return;                      // zoomed far out: keep the area
   const u = (cw / 2 - view.tx) / view.s, v = (ch / 2 - view.ty) / view.s;
@@ -388,6 +387,12 @@ function setupSlider() {
   const span = Math.max(1, SL.length - 1);
   $('ticks').innerHTML = NIGHTS.map((nt, i) => `<button data-night="${i}" style="left:${(nt.first + nt.last) / 2 / span * 100}%">${esc(nt.label)}</button>`).join('')
     + NIGHTS.slice(1).map(nt => `<i style="left:${(nt.first - 0.5) / span * 100}%"></i>`).join('');
+  placeTicks();
+}
+function placeTicks() {                     // a night with few hours left has no room for its name: it moves left, the next ones make way
+  const box = $('ticks'), w = box.clientWidth, B = [...box.querySelectorAll('button')]; if (!w) return;
+  let end = -14;                            // the names may start in the side margin
+  for (const b of B) { const n = NIGHTS[+b.dataset.night], half = b.offsetWidth / 2, x = Math.max(end + half, (n.first + n.last) / 2 / Math.max(1, SL.length - 1) * w); b.style.left = x + 'px'; end = x + half; }
 }
 function renderTop() {
   const sl = SL[S.slot], ms = sl.t, nt = NIGHTS[sl.n], kph = kpAt(ms), lv = kpLevel(kph);
@@ -399,19 +404,19 @@ function renderTop() {
   const mv = alt <= 0 ? ['Moon down', 'good', 'g'] : mb > 0.6 ? ['Bright moon', 'ok', 'o'] : mb > 0.25 ? ['Some moonlight', 'ok', 'o'] : ['Dim moon', 'good', 'g'];
   $('moonchip').className = 'chip moon m' + mv[2];
   $('moonchip').title = Math.round(ill.fraction * 100) + '% lit, ' + (alt > 0 ? Math.round(alt) + '° up' : 'below the horizon') + ' at ' + hourLabel(ms);
-  $('moonchip').innerHTML = moonIcon(ill.fraction, ill.phase, alt > 0, mb) + `<span>${mv[0]}</span><em>${mv[1]}</em>`;
+  $('moonchip').innerHTML = moonIcon(ill.fraction, ill.phase, alt > 0, mb) + `<span>${mv[0]}</span><em>, ${mv[1]}</em>`;
   $('hourlabel').innerHTML = esc(hourLabel(ms) + ' · ' + nt.full) + (NEW && Date.now() - Date.parse(G.cloudsIssued) > 30 * H_MS ? ' <em>old cloud data</em>' : isRough(ms) ? ' <em>rough clouds</em>' : '');
   document.querySelectorAll('[data-night]').forEach(b => b.classList.toggle('on', +b.dataset.night === sl.n));
   const ranked = RT.ranked(ms, AREA);
   const top = ranked[0], o = outlook(top.p);
   $('outlook').innerHTML = `<div class="steps">${STEPS.map((w, i) => `<span class="${i === o.i ? 'on s' + i : ''}">${esc(w)}</span>`).join('')}</div>
-    <p><b>${esc(o.word)}.</b> ${esc(Offline.old() ? 'Old forecast, so check the sky first.' : o.advice)} Best${AREA ? ' near ' + esc(AREA.town) : ''}: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
+    <p>${esc(Offline.old() ? 'Old forecast, so check the sky first.' : o.advice)} Best${AREA ? ' near ' + esc(AREA.town) : ''}: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
   $('top3').innerHTML = ranked.slice(0, 3).map(({ s, p }) => card(s, p, hourLabel(ms))).join('');
   // cloud card: clouds at the clearest spot right now
   const cmin = Math.min(...ranked.map(r => r.p.cloud)), cv = cmin < CLEAR ? ['Clear spots', 'good', 'g'] : cmin < 60 ? ['Some cloud', 'ok', 'o'] : ['Cloudy', 'bad', 'b'];
   $('cloudchip').className = 'chip moon m' + cv[2];
   $('cloudchip').title = 'Clearest spot ' + Math.round(cmin) + '% cloud at ' + hourLabel(ms);
-  $('cloudchip').innerHTML = cloudIcon(cmin) + `<span>${cv[0]}</span><em>${cv[1]}</em>`;
+  $('cloudchip').innerHTML = cloudIcon(cmin) + `<span>${cv[0]}</span><em>, ${cv[1]}</em>`;
   // main problem: only clouds or a quiet aurora stop a night. Moon and city light are a heads-up.
   const clearest = ranked.reduce((a, b) => (a.p.cloud <= b.p.cloud ? a : b)), round5 = x => Math.max(0, Math.floor(x / 5) * 5);
   const notes = [];
@@ -586,7 +591,7 @@ document.addEventListener('click', e => {
   if (t.id === 'sheetclose') { closeSheet(); return; }
   if (t.id === 'locate') { nearMe(true); return; }
   if (t.dataset.order) { S.saved = t.dataset.order === 'saved'; if (t.dataset.order === 'near') nearMe(false); else { S.near = false; renderSpots(); } return; }
-  if (t.dataset.area) { S.near = S.saved = false; setArea(AREAS.find(a => a.id === t.dataset.area)); goTo(AREA.center); S.tab === 'map' && draw(); return; }
+  if (t.dataset.area) { window.goArea(t.dataset.area); return; }
   if (t.dataset.night) { setSlot(nightDefault(NIGHTS[+t.dataset.night])); renderSpots(); return; }
   if (t.dataset.tab) { S.tab = t.dataset.tab; history.replaceState(null, '', '#' + S.tab); mainEl.scrollTop = 0; renderAll(); return; }
   if (t.dataset.slot) { setSlot(+t.dataset.slot); return; }
@@ -596,7 +601,7 @@ $('hour').addEventListener('input', e => setSlot(+e.target.value));
 $('hour').addEventListener('change', () => renderSpots());
 $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
-new ResizeObserver(() => { if (S.tab === 'map' && ready) resize(); updateBar(); }).observe(mainEl);
+const fit = new ResizeObserver(() => { if (S.tab === 'map' && ready) { resize(); placeTicks(); } updateBar(); }); fit.observe(mainEl); fit.observe(cv.parentElement);   // the map takes what the header and the slider leave
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ready) { overlayCache.clear(); draw(); checkFresh(); } });
 window.addEventListener('pageshow', () => { if (ready) { overlayCache.clear(); draw(); } });
@@ -613,7 +618,7 @@ function renderFresh() {
   const mins = Math.max(0, Math.round((Date.now() - at) / 6e4)), ago = mins < 60 ? mins + ' min ago' : Math.round(mins / 60) + ' h ago';
   const same = F_KEY.format(at) === F_KEY.format(Date.now());
   const tm = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(at);
-  el.textContent = `Forecast updated ${same ? 'today' : F_WD.format(at)} ${tm} ${NEW ? RG.tzName : 'Alaska time'} (${ago})${working ? ', getting a newer one...' : ''}`;
+  el.textContent = `Updated ${same ? '' : F_WD.format(at) + ' '}${tm} ${NEW ? RG.tzName : 'Alaska time'} (${ago})${working ? ', getting a newer one...' : ''}`;
   Offline.show(at);                         // offline.js: the strip with the age, when there is no signal or the forecast is old
   el.classList.toggle('old', !working && mins > 13 * 60);
 }
@@ -668,7 +673,7 @@ Plan.init({
 
 // ---------- start ----------
 function regionText() {                     // wording that differs outside Alaska
-  if (AREAS) for (const id of ['areas', 'areas2']) { $(id).hidden = false; $(id).innerHTML = AREAS.map(a => `<button data-area="${a.id}">${esc(a.town)}</button>`).join(''); }
+  if (AREAS) { $('areas2').hidden = false; $('areas2').innerHTML = AREAS.map(a => `<button data-area="${a.id}">${esc(a.town)}</button>`).join(''); }
   if (!NEW) return;
   document.title = 'Aurora viewing pilot: ' + RG.name;
   const src = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;

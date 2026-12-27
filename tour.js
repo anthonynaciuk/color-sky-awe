@@ -7,11 +7,11 @@ window.Tour = (() => {
     { t: 'Welcome', p: 'This app shows where around ' + (N ? R.town : 'Alaska') + ' you can see the aurora, hour by hour. Quick tour, about 40 seconds.' },
     { sel: '#outlook', t: 'The verdict', p: "From Won't see it to Exceptional, for the best spot at the time you pick. The line under it says what to do and what the moon is doing." },
     { sel: '#kpchip', t: 'Aurora strength', p: N ? `${R.town} needs about Kp ${R.goodKp} for a good night. Below that it reads weak here. Pink is strong, purple is a storm.` : 'Fairbanks needs only Kp 2 for a good night, Glennallen Kp 3 and Anchorage Kp 4. Green is active, pink is strong, purple is a storm.' },
-    { sel: '#moonchip', t: 'The moon', p: 'The icon shows the phase and glows when the moon is bright in the sky. Good means dark sky. Ok means a bright moon washes out faint aurora, but you can still see it.' },
+    { sel: '#moonchip', t: 'The moon', p: 'The icon shows the phase and glows when the moon is bright in the sky. Green means dark sky. Amber means a bright moon washes out faint aurora, but you can still see it.' },
     { sel: '#cloudchip', t: 'Clouds', p: 'How cloudy the clearest spot is at the time you pick. Clouds are the most common reason you won\'t see aurora.' },
     { sel: '#problem', t: 'Main problem', p: 'This line names what is in the way right now: clouds or a quiet aurora. A bright moon or city light is a heads-up, with a darker place to go.' },
     { sel: '.mapwrap', t: 'The map', p: 'Hatching is cloud: thicker lines, more cloud. Yellow is light pollution. A blue outline is clear, dark sky. Orange dashes mark bright city sky: strong aurora still shows there, but darker is better. Each number is a dark spot\'s score, 0 to 100. Towns are only names: tap one to see where it gets darker nearby.' + (N ? ' Spots are worked out from dark sky and open views north, not checked in person.' : '') },
-    ...(N ? [] : [{ sel: '#areas', t: 'Your area', p: 'Jump to another part of the state here, or drag the map. The verdict and the best spots follow the area you are looking at.' }]),
+    { sel: '.region', t: 'Your area', p: 'Pick another place here' + (N ? '.' : ', or drag the map. The verdict and the best spots follow the area you are looking at.') },
     { sel: '#locate', t: 'Near you', p: 'Tap this for the dark spots closest to you. Your location stays on your phone.' },
     { sel: '#hour', ev: 'input', t: 'Pick a time', p: 'The map, scores and verdict follow the slider, from 5 PM to 7 AM each night. Below it you can see when the forecast was last updated.', d: 'Drag the slider to go on.' },
     { sel: '#ticks [data-night="1"]', ev: 'click', t: 'Pick a night', p: 'These jump to 10 PM on that night.', d: 'Tap Tomorrow to go on.' },
@@ -41,7 +41,7 @@ window.Tour = (() => {
     i = n; if (i >= STEPS.length) return done();
     const st = STEPS[i], t = st.sel && $(st.sel);
     if (st.sel && !t) return go(i + 1);              // target missing (e.g. only one night): skip that step
-    if (t && $('#main').contains(t)) t.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (t && $('#main').contains(t)) { const r = t.getBoundingClientRect(), m = $('#main').getBoundingClientRect(); if (r.top < m.top || r.bottom > m.bottom) t.scrollIntoView({ block: 'center', behavior: 'instant' }); }
     root.querySelector('.tip').innerHTML = `<b>${st.t}</b><p>${st.p}</p>${st.d ? `<p class="do">${st.d}</p>` : ''}
       <div class="nav"><button class="skip">${st.last ? '' : 'Skip tour'}</button><span>${i + 1} of ${STEPS.length}</span>${st.ev ? '<span></span>' : `<button class="next">${st.last ? 'Done' : 'Next'}</button>`}</div>`;
     root.querySelector('.skip').onclick = done;
@@ -65,6 +65,9 @@ window.Tour = (() => {
     ar.style.display = 'block'; ar.className = 'arrow ' + (below ? 'up' : 'down'); ar.style.left = ax + 'px';
     if (below) { Object.assign(tip.style, { top: y1 + 16 + 'px', bottom: 'auto' }); ar.style.top = y1 - 2 + 'px'; }
     else { Object.assign(tip.style, { top: 'auto', bottom: H - y0 + 16 + 'px' }); ar.style.top = y0 - 16 + 'px'; }
+    const th = tip.offsetHeight;                      // a tall target, like the map, leaves no room beside it: the tip goes over its edge
+    if (below && y1 + 16 + th > H - 8) { tip.style.top = Math.max(8, H - 8 - th) + 'px'; ar.style.display = 'none'; }
+    else if (!below && y0 - 16 - th < 8) { Object.assign(tip.style, { top: '8px', bottom: 'auto' }); ar.style.display = 'none'; }
   }
   function start() {
     if (root) return;

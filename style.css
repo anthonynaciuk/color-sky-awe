@@ -7,7 +7,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.45 Inter,sys
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .app{max-width:560px;margin:0 auto;height:100svh;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
-header{padding:10px 14px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+header{padding:7px 14px 6px;display:grid;gap:6px;border-bottom:1px solid var(--line)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 h1 small{font-weight:400;color:var(--mut);margin-left:6px}
@@ -26,30 +26,33 @@ main::-webkit-scrollbar{width:6px}main::-webkit-scrollbar-thumb{background:rgba(
 #sbar.on::after{width:10px;background:var(--acc)}
 @media (pointer:coarse){main{scrollbar-width:none}main::-webkit-scrollbar{display:none}#sbar{display:block}}
 section.view{min-height:100%}
-#v-map{display:flex;flex-direction:column}
-.mapwrap{position:relative;flex:0 0 auto;height:max(300px,50svh);touch-action:none;margin-right:26px}
+#v-map{height:100%}
+/* first screen: the map takes what the header, the legend and the time slider leave. The line under it (when the forecast was updated) peeks in from below */
+.first{min-height:calc(100% - 26px);display:flex;flex-direction:column}
+.mapwrap{position:relative;flex:1 0 170px;touch-action:none;margin-right:26px}
 @media (pointer:fine){.mapwrap{margin-right:0}}
 #map{display:block;position:absolute;inset:0}
 .zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
 .zoom button{width:36px;height:36px;border:1px solid var(--line);background:rgba(7,9,11,.8);border-radius:6px;font-size:18px}
-.legend{font-size:11px;color:var(--mut);display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px}
-.legend i{display:inline-block;width:14px;height:8px;margin-right:4px;vertical-align:middle}
+.legend{font-size:clamp(9.5px,2.9vw,11px);color:var(--mut);display:flex;gap:6px;justify-content:space-between;white-space:nowrap;margin-bottom:5px}
+.legend i{display:inline-block;width:12px;height:8px;margin-right:4px;vertical-align:middle}
 .lg-h{background:repeating-linear-gradient(45deg,#dfe5eb 0 1.5px,transparent 1.5px 5px)}
-.lg-c{border:2px solid var(--acc);border-radius:3px}.lg-r{height:2px!important;background:#6e8ca8}.lg-b{height:0!important;border-top:2px dashed #ff8a3d}.lg-l{background:linear-gradient(90deg,transparent,#ffd37a)}
-.slider{padding:10px 14px 6px;border-top:1px solid var(--line)}
-.slider .row{justify-content:space-between;font-size:12px;color:var(--mut)}
+.lg-c{border:2px solid var(--acc);border-radius:3px}.lg-r{height:2px!important;background:#6e8ca8}.lg-b{width:15px!important;height:0!important;border-top:2px dashed #ff8a3d}.lg-l{background:linear-gradient(90deg,transparent,#ffd37a)}
+.slider{flex:none;padding:6px 14px 0;border-top:1px solid var(--line)}
+.slider .row{justify-content:space-between;font-size:12px;line-height:18px;height:18px;overflow:hidden;color:var(--mut)}   /* one line: the hint drops out when the time needs the room */
+#hourlabel{white-space:nowrap}
 #hourlabel{color:var(--ink);font-weight:500}
-input[type=range]{width:100%;height:32px;accent-color:var(--acc);margin:4px 0 0}
-.ticks{position:relative;height:30px;margin:0 8px}
+input[type=range]{display:block;width:100%;height:32px;accent-color:var(--acc);margin:2px 0 0}
+.ticks{position:relative;height:28px;margin:0 8px}
 .ticks button{position:absolute;top:2px;transform:translateX(-50%);font-size:11.5px;color:var(--mut);padding:4px 6px;border-radius:4px;white-space:nowrap}
 .ticks button.on{color:var(--acc);font-weight:600}
 .ticks i{position:absolute;top:-10px;width:1px;height:12px;background:var(--line)}
 .panel{padding:12px 14px;display:grid;gap:10px}
-#outlook .steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-#outlook .steps span{font-size:11.5px;text-align:center;padding:8px 2px;border:1px solid var(--line);border-radius:5px;color:var(--mut);line-height:1.2}
-#outlook .steps span.on{color:#06121a;font-weight:700;font-size:12.5px;transform:scale(1.04)}
+#outlook .steps{display:grid;grid-template-columns:1.22fr 1.08fr .7fr .74fr 1.26fr;gap:4px}   /* as wide as the words, so each stays on one line */
+#outlook .steps span{font-size:clamp(10.5px,3.2vw,11.5px);text-align:center;white-space:nowrap;padding:5px 0;border:1px solid var(--line);border-radius:5px;color:var(--mut);line-height:1.2}
+#outlook .steps span.on{color:#06121a;font-weight:700}
 #outlook .steps .s0{background:#8a949e;border-color:#8a949e}#outlook .steps .s1{background:#c9b27a;border-color:#c9b27a}#outlook .steps .s2{background:#8fd3ff;border-color:#8fd3ff}#outlook .steps .s3{background:#5ccb86;border-color:#5ccb86}#outlook .steps .s4{background:#3ddc84;border-color:#3ddc84;box-shadow:0 0 12px rgba(61,220,132,.6)}
-#outlook p{margin:8px 0 0;font-size:13px}
+#outlook p{margin:6px 0 0;font-size:13px;line-height:18px;min-height:36px}   /* two lines kept free, so the map does not jump while the slider moves */
 #spotnights{margin-top:2px;flex-wrap:wrap}
 .card{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
 .card .score{font-size:20px;font-weight:600;text-align:center}
@@ -121,15 +124,17 @@ a{color:var(--acc)}
 #tour .tip .skip{color:var(--mut)}
 #tour .arrow{position:fixed;width:0;height:0;border:9px solid transparent;pointer-events:none}
 #tour .arrow.up{border-bottom-color:var(--acc)}#tour .arrow.down{border-top-color:var(--acc)}
-/* compact header: title left, Kp and moon cards stacked right */
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
-.top h1{font-size:14px;line-height:1.15}
-.top h1 small{display:block;margin:2px 0 0;font-size:11px}
-.cards{display:grid;gap:3px;justify-items:stretch}
-.cards .chip{display:flex;align-items:center;gap:5px;padding:2px 7px;font-size:11px;line-height:16px;white-space:nowrap}
+/* compact header: title, place menu and help on one line, then Kp, moon and clouds side by side */
+.top{display:flex;gap:10px;align-items:center}
+.top h1{font-size:14px;line-height:1.15;white-space:nowrap}
+.top .help{margin-left:auto;flex:none}
+.cards{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:4px}
+.cards .chip{display:flex;align-items:center;justify-content:center;gap:4px;padding:2px 3px;font-size:clamp(10px,2.95vw,11px);line-height:17px;white-space:nowrap}
+.cards .chip svg{flex:none}
 .chip.moon{font-weight:500;color:var(--ink)}
-.chip.moon em{font-style:normal;font-weight:600;margin-left:auto;padding-left:6px}
-.chip.moon.mg em{color:var(--mid)}.chip.moon.mo em{color:#d9a441}.chip.moon.mb em{color:#ff7a6b}
+/* the color says good, ok or bad; the word is there for screen readers */
+.chip.moon em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.chip.moon.mg span{color:var(--mid)}.chip.moon.mo span{color:#d9a441}.chip.moon.mb span{color:#ff7a6b}
 #outlook p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* main problem label on top of the map */
 .problem{position:absolute;left:8px;right:56px;top:8px;z-index:2;font-size:12px;line-height:1.35;padding:5px 8px;border-radius:6px;background:rgba(7,9,11,.82);border:1px solid var(--line);pointer-events:none}
@@ -142,8 +147,8 @@ a{color:var(--acc)}
 @keyframes glow3{0%,100%{text-shadow:0 0 3px rgba(61,220,132,.5);box-shadow:0 0 4px rgba(61,220,132,.25)}50%{text-shadow:0 0 9px rgba(61,220,132,.95);box-shadow:0 0 12px rgba(61,220,132,.5)}}
 @keyframes glow4{0%,100%{text-shadow:0 0 5px rgba(125,255,191,.7);box-shadow:0 0 8px rgba(61,220,132,.4)}50%{text-shadow:0 0 14px #7dffbf,0 0 24px rgba(61,220,132,.8);box-shadow:0 0 22px rgba(61,220,132,.85)}}
 @media(prefers-reduced-motion:reduce){#outlook .steps span.on.s3,#outlook .steps span.on.s4{text-shadow:0 0 8px rgba(61,220,132,.9)}}
-/* region picker: the name under the title, with a see-through native select on top (16px so phones don't zoom in) */
-.top h1 small.region{position:relative;display:flex;width:max-content;align-items:center;gap:6px;margin:4px 0 0;padding:4px 7px;border:1px solid var(--line);border-radius:5px;color:var(--acc);max-width:100%}
+/* place menu: the place on screen, with a see-through native select on top (16px so phones don't zoom in) */
+.region{position:relative;display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--line);border-radius:5px;color:var(--acc);font-size:12px;line-height:18px}
 .region span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .region i{flex:none;width:6px;height:6px;border:solid var(--acc);border-width:0 1.5px 1.5px 0;transform:translateY(-1.5px) rotate(45deg)}
 .region select{position:absolute;inset:-6px 0;width:100%;height:calc(100% + 12px);opacity:0;font-size:16px;cursor:pointer}
@@ -155,7 +160,7 @@ a{color:var(--acc)}
 .seg.areas{display:flex;margin:0 0 10px;width:100%}.seg.areas[hidden]{display:none}
 .seg.areas button{flex:1 1 auto;padding:6px 4px;font-size:11.5px;min-height:36px;white-space:nowrap}
 #v-spots .seg.areas{margin:0}
-.fresh{margin:8px 0 0;font-size:11.5px;color:var(--mut)}.fresh.old{color:#d9a441}
+.fresh{margin:0;padding:4px 14px 2px;line-height:18px;font-size:11.5px;color:var(--mut)}.fresh.old{color:#d9a441}
 /* Alerts tab */
 #v-alerts h3{margin:4px 0 -4px;font-weight:500;color:var(--mut);font-size:12px}
 .seg.full{display:flex}.seg.full button{flex:1 1 0;padding:6px 2px;min-height:36px}

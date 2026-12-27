@@ -32,6 +32,7 @@ function render() {
   $('al-open').textContent = android ? 'Open in ntfy' : 'Open in browser';
   $('al-step').textContent = android ? 'Tap Open in ntfy. That subscribes you.' : ios ? 'Copy this name. In ntfy tap +, paste it, and subscribe.' : 'On an iPhone, tap + in ntfy and paste this name. On Android, open this page on the phone.';
 }
+window.areaChanged = () => { if (!picked) render(); };   // the menu at the top moved to another area
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-al-place],[data-al-rating],[data-al-kp],#al-copy,[data-tab="alerts"]'); if (!b) return;
   if (b.id === 'al-copy') {

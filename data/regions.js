@@ -15,11 +15,11 @@ window.REGIONS = {
     ]
   },
   "revelstoke": {
-    "name": "Revelstoke, BC", "town": "Revelstoke", "center": [50.998, -118.196], "dir": "data/revelstoke/", "tz": "Etc/GMT+7",
+    "name": "Revelstoke, BC", "group": "Canada", "town": "Revelstoke", "center": [50.998, -118.196], "dir": "data/revelstoke/", "tz": "Etc/GMT+7",
     "tzName": "Pacific time", "radiusKm": 48.3, "goodKp": 5, "cells": 100, "contour": 500, "relief": 1, "demZoom": 11
   },
   "edmonton": {
-    "name": "Edmonton, AB", "town": "Edmonton", "center": [53.546, -113.494], "dir": "data/edmonton/", "tz": "Etc/GMT+6",
+    "name": "Edmonton, AB", "group": "Canada", "town": "Edmonton", "center": [53.546, -113.494], "dir": "data/edmonton/", "tz": "Etc/GMT+6",
     "tzName": "Alberta time", "radiusKm": 96.6, "goodKp": 4, "cells": 100, "contour": 100, "relief": 5, "demZoom": 10
   }
 };
