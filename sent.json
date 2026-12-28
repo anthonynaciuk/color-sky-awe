@@ -58,5 +58,99 @@
    "colorsky-8r4t-edmonton-kp4": "sent",
    "colorsky-8r4t-edmonton-good-kp4": "sent"
   }
+ },
+ "2026-12-27": {
+  "anchorage": {},
+  "denali": {},
+  "fairbanks": {
+   "colorsky-8r4t-fairbanks-good": "sending"
+  },
+  "glennallen": {},
+  "valdez": {},
+  "revelstoke": {},
+  "edmonton": {},
+  "near-trapper-creek": {},
+  "near-talkeetna": {},
+  "near-willow": {},
+  "near-glacier-view": {},
+  "near-chickaloon": {},
+  "near-hatcher-pass": {},
+  "near-sutton": {},
+  "near-palmer": {},
+  "near-point-mackenzie": {},
+  "near-knik-arm": {},
+  "near-eagle-river": {},
+  "near-indian": {},
+  "near-portage": {},
+  "near-turnagain-pass": {},
+  "near-kenai": {},
+  "near-moose-pass": {},
+  "near-cooper-landing": {},
+  "near-clam-gulch": {},
+  "near-homer": {},
+  "near-healy-north": {},
+  "near-healy-south": {},
+  "near-cantwell": {},
+  "near-cantwell-south": {},
+  "near-yukon-river-bridge": {},
+  "near-livengood": {},
+  "near-circle": {},
+  "near-elliott-hwy": {
+   "colorsky-8r4t-near-elliott-hwy-good": "sending"
+  },
+  "near-steese-hwy": {
+   "colorsky-8r4t-near-steese-hwy-good": "sending"
+  },
+  "near-chena-hot-springs-rd": {
+   "colorsky-8r4t-near-chena-hot-springs-rd-good": "sending"
+  },
+  "near-chatanika": {
+   "colorsky-8r4t-near-chatanika-good": "sending"
+  },
+  "near-manley-hot-springs": {
+   "colorsky-8r4t-near-manley-hot-springs-good": "sending"
+  },
+  "near-fairbanks-west": {
+   "colorsky-8r4t-near-fairbanks-west-good": "sending"
+  },
+  "near-pleasant-valley": {
+   "colorsky-8r4t-near-pleasant-valley-good": "sending"
+  },
+  "near-nenana": {
+   "colorsky-8r4t-near-nenana-good": "sending"
+  },
+  "near-harding-lake": {
+   "colorsky-8r4t-near-harding-lake-good": "sending"
+  },
+  "near-delta-junction-north": {
+   "colorsky-8r4t-near-delta-junction-north-good": "sending"
+  },
+  "near-delta-junction": {
+   "colorsky-8r4t-near-delta-junction-good": "sending"
+  },
+  "near-delta-junction-south": {},
+  "near-dot-lake": {},
+  "near-tok": {},
+  "near-paxson": {},
+  "near-tok-cutoff": {},
+  "near-chistochina": {},
+  "near-gakona": {},
+  "near-mendeltna": {},
+  "near-glennallen-town": {},
+  "near-nelchina": {},
+  "near-kenny-lake": {},
+  "near-thompson-pass": {},
+  "near-valdez": {},
+  "near-arrowhead": {},
+  "near-malakwa": {},
+  "near-revelstoke-town": {},
+  "near-thorsby": {},
+  "near-wetaskiwin": {},
+  "near-legal": {},
+  "near-lamont": {},
+  "near-hay-lakes": {},
+  "near-onoway": {},
+  "near-stony-plain": {},
+  "near-waskatenau": {}
  }
 }
