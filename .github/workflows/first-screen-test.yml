@@ -1,4 +1,4 @@
-name: Night names test (branch first-screen-test only)
+name: Night names live check (branch first-screen-test only)
 on:
   push:
     branches: [first-screen-test]
@@ -8,16 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     strategy: { fail-fast: false, matrix: { br: [chrome, webkit] } }
-    env: { BR: '${{ matrix.br }}', NOW: '2026-12-27T08:00:00+00:00' }
     steps:
       - uses: actions/checkout@v5
-      - run: pip install -q numpy scipy pillow && python3 gh-test/fake.py 3 && cp -r /tmp/site /tmp/n_new && cp -r /tmp/site /tmp/n_old && npm i --no-save playwright >/dev/null
+      - run: npm i --no-save playwright >/dev/null
       - if: matrix.br == 'webkit'
         run: npx playwright install --with-deps webkit >/dev/null 2>&1
-      - run: cd gh-test && node n.mjs clock 8301 alaska
-      - if: always()
-        run: cd gh-test && node n.mjs clock 8302 edmonton
-      - if: always()
-        run: cd gh-test && node n.mjs use 8303
-      - if: always()
-        run: cd gh-test && node n.mjs open 8304
+      - run: node live-test/t.mjs
+        env: { BR: '${{ matrix.br }}' }
