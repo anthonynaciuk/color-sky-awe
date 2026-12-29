@@ -128,6 +128,14 @@ const ranked = (ms, area) => SPOTS.filter(s => !area || areaOf(s) === area.id).m
 return { DARK, CLEAR, PERFECT, setFrames: f => { FRAMES = f; cloudCache.clear(); }, frames: () => FRAMES, goodAt, cloudAt, sample, merc, timeline, KPR, kpRow, kpAt, nightAt, pointAt, outlook, STEPS, milesFrom, areaOf, worth, ranked };
 };
 
+// ---------- what people call a night ----------
+// A night runs from the evening into the next morning. Someone still up at 1 AM calls it tonight. From 3 AM on, tonight is the evening ahead,
+// and what is left of the running night is this morning. eve: any time on the evening's date.
+window.nightName = (eve, tz, now = Date.now()) => {
+  const day = t => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t).split('-'); return Date.UTC(p[0], p[1] - 1, p[2]) / 864e5; };
+  return { '-1': 'This morning', 0: 'Tonight', 1: 'Tomorrow' }[day(eve) - day(now - 3 * 36e5)] || null;   // null: say the weekday
+};
+
 // ---------- alerts: what people can pick, the ntfy topic for each pick, and what an alert says ----------
 // Anyone can read this file, and anyone who knows a topic name can read it or post to it on ntfy.sh.
 window.Alerts = (() => {

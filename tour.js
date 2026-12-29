@@ -14,7 +14,7 @@ window.Tour = (() => {
     { sel: '.region', t: 'Your area', p: 'Pick another place here' + (N ? '.' : ', or drag the map. The verdict and the best spots follow the area you are looking at.') },
     { sel: '#locate', t: 'Near you', p: 'Tap this for the dark spots closest to you. Your location stays on your phone.' },
     { sel: '#hour', ev: 'input', t: 'Pick a time', p: 'The map, scores and verdict follow the slider, from 5 PM to 7 AM each night. Below it you can see when the forecast was last updated.', d: 'Drag the slider to go on.' },
-    { sel: '#ticks [data-night="1"]', ev: 'click', t: 'Pick a night', p: 'These jump to 10 PM on that night.', d: 'Tap Tomorrow to go on.' },
+    { sel: '#ticks [data-night="1"]', ev: 'click', t: 'Pick a night', p: 'These jump to 10 PM on that night.', d: t => `Tap ${t.textContent} to go on.` },
     { sel: '#top3 .card', ev: 'click', t: 'Spot details', p: 'The best three spots for that hour are listed under the map.', d: 'Tap the top spot to see its hours, moon and directions.' },
     { sel: '#sheetclose', ev: 'click', t: 'Hour by hour', p: 'Each bar is one hour that night. Tap a bar to move the time there. Save keeps the spot on this phone, and can alert you.', d: 'Tap Close to go on.' },
     { sel: 'nav [data-tab="spots"]', ev: 'click', t: 'All spots', p: 'Dark spots, best first or nearest first.', d: 'Tap Spots to go on.' },
@@ -42,7 +42,7 @@ window.Tour = (() => {
     const st = STEPS[i], t = st.sel && $(st.sel);
     if (st.sel && !t) return go(i + 1);              // target missing (e.g. only one night): skip that step
     if (t && $('#main').contains(t)) { const r = t.getBoundingClientRect(), m = $('#main').getBoundingClientRect(); if (r.top < m.top || r.bottom > m.bottom) t.scrollIntoView({ block: 'center', behavior: 'instant' }); }
-    root.querySelector('.tip').innerHTML = `<b>${st.t}</b><p>${st.p}</p>${st.d ? `<p class="do">${st.d}</p>` : ''}
+    root.querySelector('.tip').innerHTML = `<b>${st.t}</b><p>${st.p}</p>${st.d ? `<p class="do">${typeof st.d === 'function' ? st.d(t) : st.d}</p>` : ''}
       <div class="nav"><button class="skip">${st.last ? '' : 'Skip tour'}</button><span>${i + 1} of ${STEPS.length}</span>${st.ev ? '<span></span>' : `<button class="next">${st.last ? 'Done' : 'Next'}</button>`}</div>`;
     root.querySelector('.skip').onclick = done;
     const nx = root.querySelector('.next'); if (nx) nx.onclick = () => go(i + 1);
