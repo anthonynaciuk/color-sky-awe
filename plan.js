@@ -29,7 +29,7 @@ window.Plan = (() => {
     catch (e) { const x = document.createElement('textarea'); x.className = 'plantext'; x.readOnly = true; x.rows = 6; x.value = text + '\n' + url; b.parentElement.after(x); x.select(); }
   }
   // the row under the hour bars of a spot
-  const buttons = (s, t) => { townTrip(s).catch(() => {}); return `<div class="acts"><button class="btn" data-share="${A.esc(s.id)}" data-at="${t}">Share ${A.esc(clock(t))} plan</button><a class="btn ghost" href="${maps(s)}" target="_blank" rel="noopener">Directions</a></div>`; };
+  const buttons = (s, t) => { townTrip(s).catch(() => {}); return `<div class="acts"><button class="btn" data-share="${A.esc(s.id)}" data-at="${t}">Share ${A.esc(clock(t))} plan</button><button class="btn ghost" data-card="open" data-id="${A.esc(s.id)}">Story</button><a class="btn ghost" href="${maps(s)}" target="_blank" rel="noopener">Directions</a></div>`; };
   const maps = s => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
 
   // ---------- the page the link opens ----------

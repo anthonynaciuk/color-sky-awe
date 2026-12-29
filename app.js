@@ -84,7 +84,7 @@ const KPC = ['kp-low', 'kp-mid', 'kp-storm', 'kp-big', 'kp-huge'];
 const KPCOL = ['#8FAE97', '#3DDC84', '#FF5FD2', '#A66BFF', '#8A5CFF'];
 const KPWORD = ['quiet', 'active', 'strong', 'very strong', 'extreme'];
 const kpLevel = kp => { const k = Math.round(kp); return k <= 2 || NEW && k < GOOD ? 0 : k <= 4 ? 1 : k === 5 ? 2 : k === 6 ? 3 : 4; };
-const areaGood = () => AREA ? AREA.goodKp ?? goodAt(...AREA.at) : GOOD;     // the level at the area's town
+const areaGood = () => goodOf(AREA);
 const kpWord = (kp, good = areaGood()) => { const k = Math.round(kp); return k < good && (NEW || k > 2) ? 'weak here' : k >= good && k <= 2 ? 'enough here' : KPWORD[kpLevel(kp)]; };
 const kpClass = kp => KPC[kpLevel(kp)];
 function glowWord(d) { return d > 0.9 ? 'Very dark' : d > 0.7 ? 'Dark' : d > 0.45 ? 'Some glow' : d > 0.2 ? 'Bright glow' : 'Washed out'; }
@@ -281,7 +281,7 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.font = '500 11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
   pins = []; townPins = []; let pulsing = false;
-  const boxes = [{ x: cw - 56, y: 0, w: 56, h: 142 }];             // zoom buttons
+  const boxes = [{ x: cw - 56, y: 0, w: 56, h: 184 }];             // the buttons on the map
   const free = b => !boxes.some(o => b.x < o.x + o.w && b.x + b.w > o.x && b.y < o.y + o.h && b.y + b.h > o.y);
   const kept = new Set(Saved.list()), star = s => kept.has(s) ? 1 : 0;   // saved spots first, so the map always shows them
   const ranked = [...new Set([...SPOTS, ...kept])].map(s => ({ s, p: pointAt(ms, s.lat, s.lon, s) })).sort((a, b) => star(b.s) - star(a.s) || worth(b.s, b.p) - worth(a.s, a.p));
@@ -382,11 +382,12 @@ function cloudIcon(c) {                     // cloud outline, filled more as cov
   const a = (0.15 + 0.85 * Math.min(1, c / 100)).toFixed(2);
   return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 12.5h7.2a2.8 2.8 0 0 0 .3-5.6A3.8 3.8 0 0 0 4.7 6.2 3.2 3.2 0 0 0 4.5 12.5z" fill="rgba(226,232,238,${a})" stroke="#c9d1d9" stroke-width=".8"/></svg>`;
 }
+function moonLit(f, phase) {                // the lit part as a path in a 16 x 16 box, '' at new moon
+  const r = 7, c = 8, waxing = phase < 0.5, rx = r * Math.abs(1 - 2 * f), gib = f > 0.5, s1 = waxing ? 1 : 0, s2 = waxing ? (gib ? 1 : 0) : (gib ? 0 : 1);
+  return f < 0.02 ? '' : f > 0.98 ? 'M1,8a7,7 0 1 0 14,0a7,7 0 1 0 -14,0Z' : `M${c},${c - r} A${r},${r} 0 0 ${s1} ${c},${c + r} A${rx.toFixed(2)},${r} 0 0 ${s2} ${c},${c - r}Z`;
+}
 function moonIcon(f, phase, up, bright) {   // lit part by phase (waxing lit on the right), glow by how bright it is in the sky
-  const r = 7, c = 8, waxing = phase < 0.5, rx = r * Math.abs(1 - 2 * f), gib = f > 0.5;
-  const s1 = waxing ? 1 : 0, s2 = waxing ? (gib ? 1 : 0) : (gib ? 0 : 1);
-  const lit = f < 0.02 ? '' : f > 0.98 ? `<circle cx="${c}" cy="${c}" r="${r}" fill="#f4ecd2"/>`
-    : `<path d="M${c},${c - r} A${r},${r} 0 0 ${s1} ${c},${c + r} A${rx.toFixed(2)},${r} 0 0 ${s2} ${c},${c - r}Z" fill="#f4ecd2"/>`;
+  const r = 7, c = 8, d = moonLit(f, phase), lit = d && `<path d="${d}" fill="#f4ecd2"/>`;
   const glow = up ? `filter:drop-shadow(0 0 ${(1 + 6 * bright).toFixed(1)}px rgba(255,240,200,${(0.2 + 0.7 * bright).toFixed(2)}))` : 'opacity:.55';
   return `<svg width="16" height="16" viewBox="0 0 16 16" style="${glow}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="#2b3138" stroke="#4a525c" stroke-width=".6"/>${lit}</svg>`;
 }
@@ -402,26 +403,28 @@ function placeTicks() {                     // a night with few hours left has n
   let end = -14;                            // the names may start in the side margin
   for (const b of B) { const n = NIGHTS[+b.dataset.night], half = b.offsetWidth / 2, x = Math.max(end + half, (n.first + n.last) / 2 / Math.max(1, SL.length - 1) * w); b.style.left = x + 'px'; end = x + half; }
 }
+const goodOf = a => a ? a.goodKp ?? goodAt(...a.at) : GOOD;                 // the level at the area's town
+function skyFacts(ms, area, cloud) {        // Kp, moon and clouds in a few words each, for the header and the share card. cloud: % at the clearest spot
+  const kp = kpAt(ms), d = new Date(ms), ill = Moon.illumination(d), alt = Moon.altitude(d, ...(area || RG).center), mb = alt > 0 ? ill.fraction * Math.min(1, Math.sin(alt * Math.PI / 180) * 2.5) : 0;
+  return { kp, lv: kpLevel(kp), kpText: 'Kp ' + Math.round(kp) + ' ' + kpWord(kp, goodOf(area)), ill, alt, mb,
+    moon: alt <= 0 ? ['Moon down', 'good', 'g'] : mb > 0.6 ? ['Bright moon', 'ok', 'o'] : mb > 0.25 ? ['Some moonlight', 'ok', 'o'] : ['Dim moon', 'good', 'g'],
+    clouds: cloud < CLEAR ? ['Clear spots', 'good', 'g'] : cloud < 60 ? ['Some cloud', 'ok', 'o'] : ['Cloudy', 'bad', 'b'] };
+}
 function renderTop() {
-  const sl = SL[S.slot], ms = sl.t, nt = NIGHTS[sl.n], kph = kpAt(ms), lv = kpLevel(kph);
-  const ill = Moon.illumination(new Date(ms)), alt = Moon.altitude(new Date(ms), ...HERE().center);
+  const sl = SL[S.slot], ms = sl.t, nt = NIGHTS[sl.n], ranked = RT.ranked(ms, AREA), cmin = Math.min(...ranked.map(r => r.p.cloud));   // cmin: clouds at the clearest spot
+  const { kp: kph, lv, kpText, ill, alt, mb, moon: mv, clouds: cv } = skyFacts(ms, AREA, cmin);
   $('kpchip').className = 'chip ' + KPC[lv];
-  $('kpchip').textContent = 'Kp ' + Math.round(kph) + ' ' + kpWord(kph);
+  $('kpchip').textContent = kpText;
   $('kpchip').title = 'Kp ' + kph.toFixed(1) + ' at ' + hourLabel(ms) + (NEW ? ', same across the region' : `. Good starts at Kp ${areaGood()} around ${AREA.town}`);
-  const mb = alt > 0 ? ill.fraction * Math.min(1, Math.sin(alt * Math.PI / 180) * 2.5) : 0;
-  const mv = alt <= 0 ? ['Moon down', 'good', 'g'] : mb > 0.6 ? ['Bright moon', 'ok', 'o'] : mb > 0.25 ? ['Some moonlight', 'ok', 'o'] : ['Dim moon', 'good', 'g'];
   $('moonchip').className = 'chip moon m' + mv[2];
   $('moonchip').title = Math.round(ill.fraction * 100) + '% lit, ' + (alt > 0 ? Math.round(alt) + '° up' : 'below the horizon') + ' at ' + hourLabel(ms);
   $('moonchip').innerHTML = moonIcon(ill.fraction, ill.phase, alt > 0, mb) + `<span>${mv[0]}</span><em>, ${mv[1]}</em>`;
   $('hourlabel').innerHTML = esc(hourLabel(ms) + ' · ' + nt.full) + (NEW && Date.now() - Date.parse(G.cloudsIssued) > 30 * H_MS ? ' <em>old cloud data</em>' : isRough(ms) ? ' <em>rough clouds</em>' : '');
   document.querySelectorAll('[data-night]').forEach(b => b.classList.toggle('on', +b.dataset.night === sl.n));
-  const ranked = RT.ranked(ms, AREA);
   const top = ranked[0], o = outlook(top.p);
   $('outlook').innerHTML = `<div class="steps">${STEPS.map((w, i) => `<span class="${i === o.i ? 'on s' + i : ''}">${esc(w)}</span>`).join('')}</div>
     <p>${esc(Offline.old() ? 'Old forecast, so check the sky first.' : o.advice)} Best${AREA ? ' near ' + esc(AREA.town) : ''}: ${esc(top.s.name.split(',')[0])} (${top.p.score}).</p>`;
   $('top3').innerHTML = ranked.slice(0, 3).map(({ s, p }) => card(s, p, hourLabel(ms))).join('');
-  // cloud card: clouds at the clearest spot right now
-  const cmin = Math.min(...ranked.map(r => r.p.cloud)), cv = cmin < CLEAR ? ['Clear spots', 'good', 'g'] : cmin < 60 ? ['Some cloud', 'ok', 'o'] : ['Cloudy', 'bad', 'b'];
   $('cloudchip').className = 'chip moon m' + cv[2];
   $('cloudchip').title = 'Clearest spot ' + Math.round(cmin) + '% cloud at ' + hourLabel(ms);
   $('cloudchip').innerHTML = cloudIcon(cmin) + `<span>${cv[0]}</span><em>, ${cv[1]}</em>`;
@@ -516,9 +519,9 @@ async function nearMe(map) {
   } catch (e) { S.say = typeof e === 'string' ? e : "Couldn't get your location. Try again."; if (!ME) S.near = false; if (map) { $('strip').innerHTML = `<div class="strip"><span class="side"><em>${esc(S.say)}</em></span></div>`; $('strip').hidden = false; } }
   const say = S.say; renderSpots(); S.say = null; renderTop(); if (!say) renderStrip(); draw();
 }
-function closeSheet() { $('sheet').hidden = true; S.spot = null; Plan.closed(); }
+function closeSheet() { $('sheet').hidden = true; S.spot = null; Plan.closed(); Card.closed(); }
 function openSpot(id) {
-  const s = SPOTS.find(x => x.id === id) || Saved.get(id); if (!s) return; S.spot = id; Plan.closed();
+  const s = SPOTS.find(x => x.id === id) || Saved.get(id); if (!s) return; S.spot = id; Plan.closed(); Card.closed();
   const sl = SL[S.slot], slots = nightSlots(sl.n), pts = slots.map(x => pointAt(x.t, s.lat, s.lon, s)), p = pointAt(sl.t, s.lat, s.lon, s);
   const og = outlook(p), op = outlook(p, 'photo');
   const moon = p.moonAlt > 0 ? `${Math.round(p.moonIll * 100)}% lit, ${Math.round(p.moonAlt)}° up` : `${Math.round(p.moonIll * 100)}% lit, below the horizon`;
@@ -664,10 +667,10 @@ setInterval(checkFresh, 6 * 6e4);
 Offline.onchange = back => { renderFresh(); if (back) { lastCheck = 0; checkFresh(); } };   // signal lost or back
 
 // ---------- share the plan (plan.js) ----------
-function paintMap(c, v, ms) {               // terrain, clouds, light glow and roads on another canvas, for the plan's small map
+function paintMap(c, v, ms, relief) {       // terrain, clouds, light glow and roads on another canvas, for the plan's small map and the share card. relief: called once the terrain is down
   const L = v.s < 0.5 ? 2 : 1, U = TILE * L, k = v.dpr * v.s, X = i => Math.round(i * U * k + v.dpr * v.tx), Y = j => Math.round(j * U * k + v.dpr * v.ty);
   const map = () => c.setTransform(k, 0, 0, k, v.dpr * v.tx, v.dpr * v.ty);
-  c.imageSmoothingQuality = 'high'; map(); c.drawImage(imgT, 0, 0, MW, MH); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.imageSmoothingQuality = 'high'; map(); c.drawImage(imgT, 0, 0, MW, MH); if (relief) relief(); c.setTransform(1, 0, 0, 1, 0, 0);
   for (let j = Math.max(0, Math.floor(-v.ty / v.s / U)); j < Math.min(Math.ceil(MH / U), (v.h - v.ty) / v.s / U); j++) for (let i = Math.max(0, Math.floor(-v.tx / v.s / U)); i < Math.min(Math.ceil(MW / U), (v.w - v.tx) / v.s / U); i++) c.drawImage(overlayTile(ms, L, i, j), X(i), Y(j), X(i + 1) - X(i), Y(j + 1) - Y(j));
   map(); c.globalCompositeOperation = 'screen'; c.drawImage(imgL, 0, 0, MW, MH); c.globalCompositeOperation = 'source-over';
   c.strokeStyle = 'rgba(110,140,168,0.95)'; c.lineWidth = Math.max(2, 1 / v.s); c.lineJoin = 'round'; c.stroke(roadPath);
@@ -678,6 +681,24 @@ Plan.init({
   nightOf: t => { if (OUT) return null; const key = F_KEY.format(t - 12 * H_MS), i = NIGHTS.findIndex(n => n.key === key); return i < 0 || t > SL[NIGHTS[i].last].t ? null : { i, name: NIGHTS[i].name, wd: F_WD.format(NIGHTS[i].eve), full: NIGHTS[i].full }; },
   icons: (s, p) => `${clouds(p.cloud)}${nightAt(p.ms) < 0.6 ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}<span class="ic">Kp ${Math.round(p.kp)}</span>`,
   body: h => { $('sheetbody').innerHTML = h; }, show: () => { $('sheet').hidden = false; }, hide: closeSheet, center: at => { S.at = at; S.tab = 'map'; renderAll(); }
+});
+
+// ---------- share card (card.js) ----------
+Card.init({
+  esc, toMap, MW, MH, CLEAR, paint: paintMap, body: h => { $('sheetbody').innerHTML = h; }, show: () => { $('sheet').hidden = false; document.querySelector('.sheetin').scrollTop = 0; },
+  pick: id => { const s = id ? SPOTS.find(x => x.id === id) || Saved.get(id) : null; S.spot = null; Plan.closed(); return { s, t: SL[S.slot].t }; },   // the hour on the slider
+  file: ms => { const [m, d, y] = NIGHTS[SL.find(x => x.t === ms).n].key.split('/'); return `aurora-${y}-${m}-${d}.jpg`; },   // the evening's date
+  say: (s, ms) => { const n = Card.about(s, ms); return `${n.o.word}, ${n.place}, ${n.hour}, ${n.day}`; },
+  night(s, ms) {                            // what the card says. s: the spot when it is shown, else null: then only the area
+    const area = AREAS && s ? AREAS.find(a => a.id === areaOf(s)) : AREA, ranked = RT.ranked(ms, area), p = s ? pointAt(ms, s.lat, s.lon, s) : ranked[0].p;
+    const cloud = s ? p.cloud : Math.min(...ranked.map(r => r.p.cloud)), f = skyFacts(ms, area, cloud), nt = NIGHTS[SL.find(x => x.t === ms).n], dark = nightAt(ms), tone = { g: '#3ddc84', o: '#d9a441', b: '#ff7a6b' };
+    return { place: s ? s.name : (area || RG).town + ' area', o: outlook(p), hour: hourLabel(ms), day: nt.full, center: area ? area.at : RG.center,
+      lv: f.lv, power: Math.max(0.04, Math.min(1, (Math.round(f.kp) - p.good + 3) / 7)), see: Math.max(0, 1 - p.cloud / 100) * dark, cloud: p.cloud, dusk: dark < 0.6,
+      towns: TOWNS.filter(t => !t[3]).sort((a, b) => (b[0] === (area || RG).town) - (a[0] === (area || RG).town)),
+      facts: [{ word: f.kpText, col: f.lv === 4 ? '#b9a0ff' : KPCOL[f.lv] }, { word: s && f.clouds[2] === 'g' ? 'Clear' : f.clouds[0], col: tone[f.clouds[2]], cloud }, { word: f.moon[0], col: tone[f.moon[2]], moon: { up: f.alt > 0, lit: moonLit(f.ill.fraction, f.ill.phase) } }],
+      old: Offline.old(), age: Date.now() - (direct || G_UPDATED) > 13 * H_MS ? 'Forecast from ' + F_WD.format(direct || G_UPDATED) + ' ' + hourLabel(direct || G_UPDATED) : '',
+      credit: 'Map © OpenStreetMap contributors. Clouds: ' + (NEW ? 'Environment and Climate Change Canada.' : (G.ecmwfRun ? 'average of NWS and © ECMWF (CC BY 4.0).' : 'NWS.')) };
+  }
 });
 
 // ---------- start ----------
