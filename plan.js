@@ -18,7 +18,7 @@ window.Plan = (() => {
   const link = (s, t) => `${location.origin}${location.pathname}?spot=${s.lat.toFixed(4)},${s.lon.toFixed(4)}&at=${new Date(t).toISOString().slice(0, 16)}Z&region=${window.REGION.id}${A.AREAS ? '&area=' + A.areaOf(s) : ''}`;
   function message(s, t) {
     const nt = A.nightOf(t), r = trips.get(s.id), go = leaveAt(t, r), T = start(s).name;
-    return [`Aurora ${!nt || nt.i === 0 ? 'tonight' : nt.wd + ' night'}, ${clock(t)}`, `${s.name} (${s.kind.toLowerCase()}${s.road ? ', ' + s.road : ''})`,
+    return [`Aurora ${!nt || nt.name === 'Tonight' ? 'tonight' : nt.name === 'This morning' ? 'this morning' : nt.wd + ' night'}, ${clock(t)}`, `${s.name} (${s.kind.toLowerCase()}${s.road ? ', ' + s.road : ''})`,
       r && (r.min === null ? `${A.dist(r.km)} from ${T}, straight line` : `~${mins(r.min)} from ${T}${go > Date.now() ? ', leave by ' + clock(go) : ''}`),
       'Spot picked from map data, not checked in person'].filter(Boolean).join('\n');
   }
@@ -33,7 +33,7 @@ window.Plan = (() => {
   const maps = s => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
 
   // ---------- the page the link opens ----------
-  const say = (title, sub) => `<div class="plan"><h2>${A.esc(title)}</h2>${sub ? `<p class="muted">${A.esc(sub)}</p>` : ''}<div class="acts"><button class="btn" data-plan="close">See tonight</button></div></div>`;
+  const say = (title, sub) => `<div class="plan"><h2>${A.esc(title)}</h2>${sub ? `<p class="muted">${A.esc(sub)}</p>` : ''}<div class="acts"><button class="btn" data-plan="close">See the map</button></div></div>`;
   function open() {                           // called once, when the map data is ready
     const [la, lo] = Q.get('spot').split(',').map(Number), t = Date.parse(Q.get('at') || '');
     if (![la, lo, t].every(Number.isFinite)) return;

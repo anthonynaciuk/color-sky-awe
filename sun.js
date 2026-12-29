@@ -142,7 +142,7 @@ function news(D, c, now) {
     if (W) {                                  // a UTC day in NOAA's watch starts in our afternoon or evening, so it is the night that starts the day before
       const L = [...W.m.matchAll(/\b([A-Z][a-z]{2}) (\d{1,2})\s*:\s*G(\d)/g)].map(m => ({ t: dayOf(m[2], m[1], W.at), g: +m[3] })).filter(x => x.t !== null && x.t + 16 * HOUR > now)
         .filter(x => { const r = (c.kp || []).filter(k => k.type !== 'l' && k.t >= x.t && k.t < x.t + DAY && k.t + 3 * HOUR > now); return !r.length || Math.max(...r.map(k => k.kp)) >= 4.5; });   // NOAA's newer Kp forecast has backed off, or that part is over
-      if (L.length) { const g = Math.max(...L.map(x => x.g)), n = L.filter(x => x.g === g).map(x => { const eve = x.t - 6 * HOUR; return key(eve) === key(now - 8 * HOUR) ? 'tonight' : F({ weekday: 'short' }).format(eve) + ' night'; });
+      if (L.length) { const g = Math.max(...L.map(x => x.g)), n = L.filter(x => x.g === g).map(x => { const eve = x.t - 6 * HOUR, nm = window.nightName(eve, c.tz, now); return nm === 'Tonight' || nm === 'This morning' ? nm.toLowerCase() : F({ weekday: 'short' }).format(eve) + ' night'; });
         out.push({ b: `${GN[g][0].toUpperCase() + GN[g].slice(1)} storm possible ${n.join(' and ')}`, s: `NOAA's watch, G${g}: about Kp ${g + 4}.` + fit(g + 4) }); }
     }
   }

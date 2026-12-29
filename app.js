@@ -58,15 +58,23 @@ function framesFromPng(img) {
   return G.frames.map((t, f) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = px[(f * n + i) * 4]; return { t: Date.parse(t), a }; });
 }
 // ---------- timeline: night hours (5 PM to 7 AM local time) for up to 5 nights ----------
+let phase = '';                            // which day it is, and which part of it: the names of the nights change with it
+const phaseNow = () => { const h = +F_H23.format(Date.now()); return F_KEY.format(Date.now()) + (h < 3 ? 'a' : h < 8 ? 'b' : 'c'); };
 let SL = [], NIGHTS = [], OUT = false;     // OUT: the forecast on this phone has run out
 const nightDefault = nt => Math.min(nt.last, nt.first + Math.max(0, 22 - Math.max(17, +F_H23.format(SL[nt.first].t))));  // 10 PM
+const jump = nt => +F_H23.format(SL[nt.first].t) <= 7 ? nt.first : nightDefault(nt);                   // a night already past midnight: the hour it is now
 function buildTimeline() {
   ({ SL, NIGHTS } = RT.timeline());
   const F = RT.frames(), end = F[F.length - 1].t + H_MS, n = CLO != null ? SL.length : SL.filter(x => x.t <= end).length;   // an old saved forecast stops where it ends
   if (!n) { OUT = true; RT.setFrames([{ t: Date.now(), a: new Uint8Array(GW * GH) }]); }   // nothing left of it: spots by darkness only
   else { SL.length = n; NIGHTS = NIGHTS.filter(nt => nt.first < n); NIGHTS.forEach(nt => { nt.last = Math.min(nt.last, n - 1); }); }
   document.documentElement.classList.toggle('noforecast', OUT);
-  NIGHTS.forEach((nt, i) => { nt.label = i === 0 ? 'Tonight' : i === 1 ? 'Tomorrow' : F_WD.format(nt.eve); nt.day = dayLabel(nt.eve); nt.full = i < 2 ? nt.label + ', ' + nt.day : nt.day; });
+  phase = phaseNow();
+  NIGHTS.forEach(nt => {
+    const name = nightName(nt.eve, TZ), am = name === 'This morning';
+    nt.name = name; nt.label = am ? 'Morning' : name || F_WD.format(nt.eve);      // label: the short one, under the slider and on Spots
+    nt.day = dayLabel(am ? SL[nt.first].t : nt.eve); nt.full = name ? name + ', ' + nt.day : nt.day;
+  });
   const h0 = +F_H23.format(SL[0].t);
   S.slot = (h0 >= 21 || h0 <= 7) ? 0 : nightDefault(NIGHTS[0]);
   const at = SL.findIndex(x => x.t === AT); if (at >= 0) S.slot = at;   // opened from an alert: start on its hour
@@ -246,8 +254,8 @@ function setArea(a) {
   AREA = a; try { localStorage.setItem(AKEY, a.id); } catch (e) {}
   renderTop(); renderSpots(); renderSpace(); markArea(); requestAnimationFrame(updateBar); return true;
 }
-const markArea = () => { document.querySelectorAll('[data-area]').forEach(b => b.classList.toggle('on', !!AREA && b.dataset.area === AREA.id)); if (AREA) window.showPlace(AREA.id); };
-window.goArea = id => { if (!ready) { AREA = AREAS.find(a => a.id === id); markArea(); return; } S.near = S.saved = false; if (!setArea(AREAS.find(a => a.id === id))) renderSpots(); if (cw) goTo(AREA.center); else S.at = AREA.center; draw(); window.areaChanged?.(); };   // the menu at the top, or the row on Spots
+const markArea = () => { if (AREA) window.showPlace(AREA.id); };
+window.goArea = id => { if (!ready) { AREA = AREAS.find(a => a.id === id); markArea(); return; } S.near = S.saved = false; if (!setArea(AREAS.find(a => a.id === id))) renderSpots(); if (cw) goTo(AREA.center); else S.at = AREA.center; draw(); window.areaChanged?.(); };   // the menu at the top
 function followMap() {                      // after a pan or zoom, the verdict moves to the area in the middle of the map
   if (!AREAS || view.s < 0.8 * ref()) return;                      // zoomed far out: keep the area
   const u = (cw / 2 - view.tx) / view.s, v = (ch / 2 - view.ty) / view.s;
@@ -467,7 +475,6 @@ function renderSpots() {
     + (S.saved ? (list.length ? '' : `<p class="empty">${Saved.star(false)}Open a spot and tap Save.</p>`) + Saved.elsewhere() : '');
   $('spotnights').innerHTML = NIGHTS.map((nt, i) => `<button data-night="${i}" class="${i === n ? 'on' : ''}">${esc(nt.label)}</button>`).join('');
   $('spotorder').innerHTML = [['best', 'Best'], ['near', 'Near me'], ['saved', 'Saved']].map(([k, t]) => { const on = k === (S.saved ? 'saved' : S.near ? 'near' : 'best'); return `<button data-order="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${t}</button>`; }).join('');
-  if (AREAS) $('areas2').hidden = !!near || S.saved;
   $('spotsub').textContent = S.say || (S.saved ? '' : near ? 'Nearest first, each at its best hour. Your location stays on this device.' : 'Each at its best hour that night.');
 }
 // ---------- you, or a town: how it is there, and the nearest place that is darker ----------
@@ -586,13 +593,12 @@ mainEl.addEventListener('scroll', updateBar, { passive: true });
 // ---------- events ----------
 function setSlot(i) { S.slot = Math.max(0, Math.min(SL.length - 1, i)); $('hour').value = S.slot; renderTop(); renderStrip(); draw(); if (S.spot && !$('sheet').hidden) openSpot(S.spot); }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-area],[data-night],[data-tab],[data-spot],[data-slot],[data-order],#locate,#sheetclose');
+  const t = e.target.closest('[data-night],[data-tab],[data-spot],[data-slot],[data-order],#locate,#sheetclose');
   if (!t) return;
   if (t.id === 'sheetclose') { closeSheet(); return; }
   if (t.id === 'locate') { nearMe(true); return; }
   if (t.dataset.order) { S.saved = t.dataset.order === 'saved'; if (t.dataset.order === 'near') nearMe(false); else { S.near = false; renderSpots(); } return; }
-  if (t.dataset.area) { window.goArea(t.dataset.area); return; }
-  if (t.dataset.night) { setSlot(nightDefault(NIGHTS[+t.dataset.night])); renderSpots(); return; }
+  if (t.dataset.night) { setSlot(jump(NIGHTS[+t.dataset.night])); renderSpots(); return; }
   if (t.dataset.tab) { S.tab = t.dataset.tab; history.replaceState(null, '', '#' + S.tab); mainEl.scrollTop = 0; renderAll(); return; }
   if (t.dataset.slot) { setSlot(+t.dataset.slot); return; }
   if (t.dataset.spot) openSpot(t.dataset.spot);
@@ -622,6 +628,11 @@ function renderFresh() {
   Offline.show(at);                         // offline.js: the strip with the age, when there is no signal or the forecast is old
   el.classList.toggle('old', !working && mins > 13 * 60);
 }
+function rebuild() {                        // the nights again, on the same hour if it is still ahead
+  const t = SL.length ? SL[S.slot].t : null; buildTimeline();
+  if (t !== null) { const i = SL.findIndex(x => x.t >= t); if (i >= 0) S.slot = i; }
+  setupSlider();
+}
 function goDirect() {
   if (NEW || working || !window.Worker || navigator.onLine === false) return;
   working = true; renderFresh();
@@ -630,11 +641,8 @@ function goDirect() {
   w.onmessage = e => {
     const r = e.data;
     if (r.frames && r.issued >= Date.parse(G.cloudsIssued || 0)) {
-      const t = SL.length ? SL[S.slot].t : null;
       RT.setFrames(r.frames); G.cloudsIssued = new Date(r.issued).toISOString(); G.ecmwfRun = r.ecmwf; G_UPDATED = direct = Date.now(); Offline.keepClouds(r, direct);
-      overlayCache.clear(); buildTimeline();
-      if (t !== null) { const i = SL.findIndex(x => x.t >= t); if (i >= 0) S.slot = i; }
-      setupSlider(); if (!ready) begin(); else renderAll();
+      overlayCache.clear(); rebuild(); if (!ready) begin(); else renderAll();
     }
     end();
   };
@@ -643,6 +651,7 @@ function goDirect() {
 let lastCheck = Date.now();
 function checkFresh() {                     // the page comes back on screen, or stays open: newer data may be out
   renderFresh();
+  if (ready && !OUT && !document.hidden && phaseNow() !== phase) { rebuild(); renderAll(); }      // left open past midnight, 3 AM or 8 AM: tonight is another night now
   if (document.hidden || Date.now() - lastCheck < 5 * 6e4) return; lastCheck = Date.now();
   fetch('data/updated.json?' + lastCheck, { cache: 'no-store', signal: AbortSignal.timeout?.(2e4) }).then(r => r.json()).then(j => {
     Offline.heard(true); renderFresh();
@@ -666,14 +675,13 @@ function paintMap(c, v, ms) {               // terrain, clouds, light glow and r
 Plan.init({
   esc, dist, place: place2, kpClass, toMap, inMap, areaOf, outlook, AREAS, MW, MH, spots: SPOTS, paint: paintMap,
   pointAt: (ms, s) => pointAt(ms, s.lat, s.lon, s), first: () => SL[0].t,
-  nightOf: t => { if (OUT) return null; const key = F_KEY.format(t - 12 * H_MS), i = NIGHTS.findIndex(n => n.key === key); return i < 0 || t > SL[NIGHTS[i].last].t ? null : { i, wd: F_WD.format(NIGHTS[i].eve), full: NIGHTS[i].full }; },
+  nightOf: t => { if (OUT) return null; const key = F_KEY.format(t - 12 * H_MS), i = NIGHTS.findIndex(n => n.key === key); return i < 0 || t > SL[NIGHTS[i].last].t ? null : { i, name: NIGHTS[i].name, wd: F_WD.format(NIGHTS[i].eve), full: NIGHTS[i].full }; },
   icons: (s, p) => `${clouds(p.cloud)}${nightAt(p.ms) < 0.6 ? '<span class="ic">Twilight</span>' : lights(p.dark)}${north(s.hz)}<span class="ic">Kp ${Math.round(p.kp)}</span>`,
   body: h => { $('sheetbody').innerHTML = h; }, show: () => { $('sheet').hidden = false; }, hide: closeSheet, center: at => { S.at = at; S.tab = 'map'; renderAll(); }
 });
 
 // ---------- start ----------
 function regionText() {                     // wording that differs outside Alaska
-  if (AREAS) { $('areas2').hidden = false; $('areas2').innerHTML = AREAS.map(a => `<button data-area="${a.id}">${esc(a.town)}</button>`).join(''); }
   if (!NEW) return;
   document.title = 'Aurora viewing pilot: ' + RG.name;
   const src = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
