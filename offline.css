@@ -12,7 +12,7 @@
 [data-age="2"] #outlook .steps span.on{background:none;color:var(--ink);border:1px dashed var(--ink)}
 [data-age="2"] :is(.planmap em,.sheetin .big){border-style:dashed;border-color:var(--mut);color:var(--ink);animation:none}
 /* the forecast on the phone has run out: dark spots and the map stay, everything that came from the forecast goes */
-.noforecast :is(#kpchip,#cloudchip,.legend .fc,.slider .row,#hour,.ticks,#spotnights,#spotsub,#scorenote,.score,.card .end em,.icons .fc,.big,.bars,#sheetbody .fc,[data-share],[data-card]){display:none!important}
+.noforecast :is(#kpchip,#cloudchip,.legend .fc,.slider .row,#hour,.ticks,#spotnights,#spotsub,#scorenote,.score,.card .end em,.icons .fc,.big,.bars,#sheetbody .fc,[data-share]){display:none!important}
 .noforecast .card{grid-template-columns:minmax(0,1fr) auto;background:var(--panel)!important;border-color:var(--line)!important;opacity:1!important;animation:none!important}
 .offline-ok{display:inline-flex;align-items:center;gap:3px;margin-left:8px;white-space:nowrap}
 .offline-ok svg{color:var(--mid)}

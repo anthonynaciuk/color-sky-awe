@@ -14,7 +14,7 @@ Files
 - data/clouds.png: cloud cover frames, average of NWS and ECMWF, 200x332 each, stacked top to bottom (written by the refresh). data/ecmwf.json: the ECMWF half alone, only read by nws.js and the next refresh.
 - data/kp.js: NOAA SWPC Kp snapshot. app.js also tries a live refresh.
 - plan.js: share a spot and hour, see Share the plan.
-- card.js: the night as a picture for a social media story, see Share card.
+- card.js: someone's aurora photo as a picture for a social media story, see Photo card.
 - saved.js: saved spots and their alert switch. spot-alerts.js: what a spot alert says, shared with the alerts.
 - sw.js, offline.js, offline.css: works without signal, see Without signal.
 - near.js: Near me, distances by road worked out on the phone. data/net.js: the road network for it.
@@ -120,16 +120,17 @@ area's town) and a link. Where there is no share menu, the text is copied. Nothi
 - "From me" starts the drive where the reader is. The position stays in the page's memory.
 - A link for a past night, or a spot that is no longer in the data, says so. The first-time walkthrough waits until a visit without a plan.
 
-## Share card
+## Photo card
 
-card.js. The arrow button on the map, or Story in a spot, draws a 1080 x 1920 picture for the hour on the slider: place, verdict, hour, Kp, clouds and moon, over
-the app's own map laid on the ground, with the sky to the north above it. Share hands the picture to the phone's share menu, Save keeps it.
-- The aurora is a drawing. Color and size follow the Kp against what the place needs, clouds dim it and cover it with the map's hatching. The same place and night always give the same sky.
-- Words, colors and ratings come from the app (skyFacts, outlook, nightName), so card and app can't disagree.
-- What it gives away: the area and the hour. A spot is named and marked only while Show the spot is on, and it starts off each time. Where the phone is is never drawn. Only the picture is shared, no text and no link, and it holds no address.
-- The app's name on it is the h1 of index.html. The map and cloud credits under it are required by the licenses (OpenStreetMap, ECMWF): keep them.
-- Text stays between rows 250 and 1620, clear of the buttons Instagram and others lay over a story.
-- Drawn on the phone, so it works without signal. A forecast over 13 hours old gets its age on the card; over a day old, the verdict has no color. Hidden when the forecast ran out.
+card.js. The picture button on the map takes a photo from the phone and makes a 1080 x 1920 card for a story: the photo, and small under it place, date, Kp and
+"Found with" the app's name (the h1 of index.html). Share hands it to the phone's share menu, Save keeps it.
+- The photo never leaves the phone by itself: it is read and drawn in the browser. The shared file is a new picture, so the photo's hidden data (GPS, camera) is not in it. No text or link goes along, and the card holds no address.
+- Fill crops to the story, drag and pinch to choose the part. Whole shows all of it, on a dark blur of its own colors. Wide photos start in Whole.
+- Date comes from the photo (EXIF, JPEG only). Its GPS is never read.
+- Kp is the one of the three hours the photo was taken in, as measured by NOAA: about a week back with signal, a day and a half without. If only the forecast for those hours is there, the sheet says so. For older photos Kp and place start empty. They are the person's to fill in.
+- Place starts as the area on the map, never a spot, and only for those recent photos.
+- Text stays between rows 250 and 1550, clear of the buttons Instagram and others lay over a story.
+- The page doesn't reload for new data while the sheet is open, or coming back from the photo picker would lose the photo. Works without signal.
 
 ## Regions
 
