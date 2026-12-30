@@ -213,7 +213,6 @@ a{color:var(--acc)}
 .empty{display:flex;align-items:center;gap:8px;margin:0;padding:14px 4px;color:var(--mut);font-size:13px}
 #al-spots,#al-area{display:grid;gap:10px}#al-spots[hidden],#al-area[hidden]{display:none}
 /* photo card */
-@media (max-height:520px){.zoom{gap:3px}}
 .photo{display:grid;gap:12px}.photo .muted{text-align:center}.sheetin:has(.photo) #sheetage{display:none}
 .photopick{display:grid;place-content:center;justify-items:center;gap:10px;width:min(100%,220px);aspect-ratio:9/16;max-height:calc(88svh - 150px);margin:0 auto;border:1px dashed rgba(143,211,255,.5);border-radius:8px;color:var(--acc)}.photopick b{font-weight:500}
 .photorow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px}
@@ -222,3 +221,4 @@ a{color:var(--acc)}
 .photoset input,.photoset select{width:100%;height:36px;padding:0 8px;font:400 16px Inter,system-ui,sans-serif;color:var(--ink);background:#0d1013;border:1px solid var(--line);border-radius:6px}   /* 16px: phones don't zoom in */
 .photoset input[type=date]{appearance:none;padding:0 6px;letter-spacing:-.02em}.photoset input[type=date]::-webkit-calendar-picker-indicator{margin:0;padding:0;width:14px;filter:invert(.7)}
 .photonew{justify-self:start;min-height:36px;padding:0;font-size:12.5px;color:var(--acc)}
+@media (max-height:520px){.zoom{gap:3px}.photo,.photo .photoset{gap:8px}}
