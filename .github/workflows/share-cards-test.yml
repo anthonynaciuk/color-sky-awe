@@ -1,0 +1,24 @@
+name: Photo card test (branch share-cards-test only)
+on:
+  push:
+    branches: [share-cards-test]
+permissions: { contents: read }
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q numpy scipy pillow && python3 live-test/fake.py
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: /tmp/site, retention-days: 1 }
+  webkit:
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    strategy: { fail-fast: false, matrix: { z: [tony, small, iphone, tiny] } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: /tmp/site }
+      - run: npm i --no-save playwright@1.63.0 >/dev/null && HOME=/root OUT=/tmp/out PH=$PWD/live-test/ph Z=${{ matrix.z }} node live-test/ph.mjs
