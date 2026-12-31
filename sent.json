@@ -403,41 +403,41 @@
  },
  "2026-12-30": {
   "anchorage": {
-   "colorsky-8r4t-anchorage-kp4": "sending",
-   "colorsky-8r4t-anchorage-kp5": "sending"
+   "colorsky-8r4t-anchorage-kp4": "sent",
+   "colorsky-8r4t-anchorage-kp5": "sent"
   },
   "denali": {
-   "colorsky-8r4t-denali-kp4": "sending",
-   "colorsky-8r4t-denali-kp5": "sending"
+   "colorsky-8r4t-denali-kp4": "sent",
+   "colorsky-8r4t-denali-kp5": "sent"
   },
   "fairbanks": {
-   "colorsky-8r4t-fairbanks-kp4": "sending",
-   "colorsky-8r4t-fairbanks-kp5": "sending"
+   "colorsky-8r4t-fairbanks-kp4": "sent",
+   "colorsky-8r4t-fairbanks-kp5": "sent"
   },
   "glennallen": {
-   "colorsky-8r4t-glennallen-good": "sending",
-   "colorsky-8r4t-glennallen-kp4": "sending",
-   "colorsky-8r4t-glennallen-kp5": "sending",
-   "colorsky-8r4t-glennallen-good-kp4": "sending",
-   "colorsky-8r4t-glennallen-good-kp5": "sending"
+   "colorsky-8r4t-glennallen-good": "sent",
+   "colorsky-8r4t-glennallen-kp4": "sent",
+   "colorsky-8r4t-glennallen-kp5": "sent",
+   "colorsky-8r4t-glennallen-good-kp4": "sent",
+   "colorsky-8r4t-glennallen-good-kp5": "sent"
   },
   "valdez": {
-   "colorsky-8r4t-valdez-kp4": "sending",
-   "colorsky-8r4t-valdez-kp5": "sending"
+   "colorsky-8r4t-valdez-kp4": "sent",
+   "colorsky-8r4t-valdez-kp5": "sent"
   },
   "revelstoke": {
-   "colorsky-8r4t-revelstoke-kp4": "sending",
-   "colorsky-8r4t-revelstoke-kp5": "sending"
+   "colorsky-8r4t-revelstoke-kp4": "sent",
+   "colorsky-8r4t-revelstoke-kp5": "sent"
   },
   "edmonton": {
-   "colorsky-8r4t-edmonton-good": "sending",
-   "colorsky-8r4t-edmonton-exceptional": "sending",
-   "colorsky-8r4t-edmonton-kp4": "sending",
-   "colorsky-8r4t-edmonton-kp5": "sending",
-   "colorsky-8r4t-edmonton-good-kp4": "sending",
-   "colorsky-8r4t-edmonton-good-kp5": "sending",
-   "colorsky-8r4t-edmonton-exceptional-kp4": "sending",
-   "colorsky-8r4t-edmonton-exceptional-kp5": "sending"
+   "colorsky-8r4t-edmonton-good": "sent",
+   "colorsky-8r4t-edmonton-exceptional": "sent",
+   "colorsky-8r4t-edmonton-kp4": "sent",
+   "colorsky-8r4t-edmonton-kp5": "sent",
+   "colorsky-8r4t-edmonton-good-kp4": "sent",
+   "colorsky-8r4t-edmonton-good-kp5": "sent",
+   "colorsky-8r4t-edmonton-exceptional-kp4": "sent",
+   "colorsky-8r4t-edmonton-exceptional-kp5": "sent"
   },
   "near-trapper-creek": {},
   "near-talkeetna": {},
@@ -480,18 +480,18 @@
   "near-dot-lake": {},
   "near-tok": {},
   "near-paxson": {
-   "colorsky-8r4t-near-paxson-good": "sending"
+   "colorsky-8r4t-near-paxson-good": "sent"
   },
   "near-tok-cutoff": {},
   "near-chistochina": {
-   "colorsky-8r4t-near-chistochina-good": "sending"
+   "colorsky-8r4t-near-chistochina-good": "sent"
   },
   "near-gakona": {
-   "colorsky-8r4t-near-gakona-good": "sending"
+   "colorsky-8r4t-near-gakona-good": "sent"
   },
   "near-mendeltna": {},
   "near-glennallen-town": {
-   "colorsky-8r4t-near-glennallen-town-good": "sending"
+   "colorsky-8r4t-near-glennallen-town-good": "sent"
   },
   "near-nelchina": {},
   "near-kenny-lake": {},
@@ -501,33 +501,33 @@
   "near-malakwa": {},
   "near-revelstoke-town": {},
   "near-thorsby": {
-   "colorsky-8r4t-near-thorsby-good": "sending",
-   "colorsky-8r4t-near-thorsby-exceptional": "sending"
+   "colorsky-8r4t-near-thorsby-good": "sent",
+   "colorsky-8r4t-near-thorsby-exceptional": "sent"
   },
   "near-wetaskiwin": {
-   "colorsky-8r4t-near-wetaskiwin-good": "sending",
-   "colorsky-8r4t-near-wetaskiwin-exceptional": "sending"
+   "colorsky-8r4t-near-wetaskiwin-good": "sent",
+   "colorsky-8r4t-near-wetaskiwin-exceptional": "sent"
   },
   "near-legal": {
-   "colorsky-8r4t-near-legal-good": "sending"
+   "colorsky-8r4t-near-legal-good": "sent"
   },
   "near-lamont": {
-   "colorsky-8r4t-near-lamont-good": "sending",
-   "colorsky-8r4t-near-lamont-exceptional": "sending"
+   "colorsky-8r4t-near-lamont-good": "sent",
+   "colorsky-8r4t-near-lamont-exceptional": "sent"
   },
   "near-hay-lakes": {
-   "colorsky-8r4t-near-hay-lakes-good": "sending",
-   "colorsky-8r4t-near-hay-lakes-exceptional": "sending"
+   "colorsky-8r4t-near-hay-lakes-good": "sent",
+   "colorsky-8r4t-near-hay-lakes-exceptional": "sent"
   },
   "near-onoway": {
-   "colorsky-8r4t-near-onoway-good": "sending"
+   "colorsky-8r4t-near-onoway-good": "sent"
   },
   "near-stony-plain": {
-   "colorsky-8r4t-near-stony-plain-good": "sending",
-   "colorsky-8r4t-near-stony-plain-exceptional": "sending"
+   "colorsky-8r4t-near-stony-plain-good": "sent",
+   "colorsky-8r4t-near-stony-plain-exceptional": "sent"
   },
   "near-waskatenau": {
-   "colorsky-8r4t-near-waskatenau-good": "sending"
+   "colorsky-8r4t-near-waskatenau-good": "sent"
   }
  }
 }
