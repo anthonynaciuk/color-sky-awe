@@ -650,5 +650,143 @@
    "colorsky-8r4t-near-stony-plain-good": "sent"
   },
   "near-waskatenau": {}
+ },
+ "2027-01-01": {
+  "anchorage": {
+   "colorsky-8r4t-anchorage-kp4": "sending"
+  },
+  "denali": {
+   "colorsky-8r4t-denali-kp4": "sending"
+  },
+  "fairbanks": {
+   "colorsky-8r4t-fairbanks-good": "sending",
+   "colorsky-8r4t-fairbanks-kp4": "sending",
+   "colorsky-8r4t-fairbanks-good-kp4": "sending"
+  },
+  "glennallen": {
+   "colorsky-8r4t-glennallen-good": "sending",
+   "colorsky-8r4t-glennallen-kp4": "sending",
+   "colorsky-8r4t-glennallen-good-kp4": "sending"
+  },
+  "valdez": {
+   "colorsky-8r4t-valdez-kp4": "sending"
+  },
+  "revelstoke": {
+   "colorsky-8r4t-revelstoke-kp4": "sending"
+  },
+  "edmonton": {
+   "colorsky-8r4t-edmonton-good": "sending",
+   "colorsky-8r4t-edmonton-kp4": "sending",
+   "colorsky-8r4t-edmonton-good-kp4": "sending"
+  },
+  "near-trapper-creek": {},
+  "near-talkeetna": {},
+  "near-willow": {},
+  "near-glacier-view": {},
+  "near-chickaloon": {},
+  "near-hatcher-pass": {},
+  "near-sutton": {},
+  "near-palmer": {},
+  "near-point-mackenzie": {},
+  "near-knik-arm": {},
+  "near-eagle-river": {},
+  "near-indian": {},
+  "near-portage": {},
+  "near-turnagain-pass": {},
+  "near-kenai": {},
+  "near-moose-pass": {},
+  "near-cooper-landing": {},
+  "near-clam-gulch": {},
+  "near-homer": {},
+  "near-healy-north": {},
+  "near-healy-south": {},
+  "near-cantwell": {},
+  "near-cantwell-south": {},
+  "near-yukon-river-bridge": {},
+  "near-livengood": {},
+  "near-circle": {},
+  "near-elliott-hwy": {
+   "colorsky-8r4t-near-elliott-hwy-good": "sending"
+  },
+  "near-steese-hwy": {
+   "colorsky-8r4t-near-steese-hwy-good": "sending"
+  },
+  "near-chena-hot-springs-rd": {
+   "colorsky-8r4t-near-chena-hot-springs-rd-good": "sending"
+  },
+  "near-chatanika": {
+   "colorsky-8r4t-near-chatanika-good": "sending"
+  },
+  "near-manley-hot-springs": {},
+  "near-fairbanks-west": {},
+  "near-pleasant-valley": {
+   "colorsky-8r4t-near-pleasant-valley-good": "sending"
+  },
+  "near-nenana": {},
+  "near-harding-lake": {
+   "colorsky-8r4t-near-harding-lake-good": "sending"
+  },
+  "near-delta-junction-north": {
+   "colorsky-8r4t-near-delta-junction-north-good": "sending"
+  },
+  "near-delta-junction": {
+   "colorsky-8r4t-near-delta-junction-good": "sending"
+  },
+  "near-delta-junction-south": {
+   "colorsky-8r4t-near-delta-junction-south-good": "sending"
+  },
+  "near-dot-lake": {
+   "colorsky-8r4t-near-dot-lake-good": "sending"
+  },
+  "near-tok": {
+   "colorsky-8r4t-near-tok-good": "sending"
+  },
+  "near-paxson": {
+   "colorsky-8r4t-near-paxson-good": "sending"
+  },
+  "near-tok-cutoff": {
+   "colorsky-8r4t-near-tok-cutoff-good": "sending"
+  },
+  "near-chistochina": {
+   "colorsky-8r4t-near-chistochina-good": "sending"
+  },
+  "near-gakona": {
+   "colorsky-8r4t-near-gakona-good": "sending"
+  },
+  "near-mendeltna": {},
+  "near-glennallen-town": {
+   "colorsky-8r4t-near-glennallen-town-good": "sending"
+  },
+  "near-nelchina": {},
+  "near-kenny-lake": {},
+  "near-thompson-pass": {},
+  "near-valdez": {},
+  "near-arrowhead": {},
+  "near-malakwa": {},
+  "near-revelstoke-town": {},
+  "near-thorsby": {
+   "colorsky-8r4t-near-thorsby-good": "sending"
+  },
+  "near-wetaskiwin": {
+   "colorsky-8r4t-near-wetaskiwin-good": "sending"
+  },
+  "near-legal": {
+   "colorsky-8r4t-near-legal-good": "sending"
+  },
+  "near-lamont": {
+   "colorsky-8r4t-near-lamont-good": "sending"
+  },
+  "near-hay-lakes": {
+   "colorsky-8r4t-near-hay-lakes-good": "sending"
+  },
+  "near-onoway": {
+   "colorsky-8r4t-near-onoway-good": "sending"
+  },
+  "near-stony-plain": {
+   "colorsky-8r4t-near-stony-plain-good": "sending"
+  },
+  "near-waskatenau": {
+   "colorsky-8r4t-near-waskatenau-good": "sending"
+  }
  }
 }
